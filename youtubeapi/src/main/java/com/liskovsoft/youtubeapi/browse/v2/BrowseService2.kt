@@ -626,11 +626,31 @@ internal open class BrowseService2 {
      * grid would page them a second time, without the sign-in. Null (an empty feed with history
      * off, or any failure) leaves Home to the TV path.
      */
-    private fun getHomeWeb(): Pair<List<MediaGroup?>?, String?>? {
+    private fun getHomeWeb(forChips: Boolean = false): Pair<List<MediaGroup?>?, String?>? = synchronized(mHomeWebLock) {
         if (!useWebHome()) {
             mHomeChips = null
             return null
         }
+        // Cold start asks for Home and its chips at once. Whichever came first fetched the page; one
+        // the chips fetched and Home has not shown yet is Home's (it used to wait out a second fetch).
+        if (!forChips) {
+            val spare = mSparePage
+            mSparePage = null
+            if (spare != null && System.currentTimeMillis() - mSpareAt < 10_000) {
+                return spare
+            }
+        } else if (mHomeChips != null) {
+            return null // Home's load, which this waited for, brought them
+        }
+        val page = fetchHomeWeb()
+        if (forChips) {
+            mSparePage = page
+            mSpareAt = System.currentTimeMillis()
+        }
+        return page
+    }
+
+    private fun fetchHomeWeb(): Pair<List<MediaGroup?>?, String?>? {
         val result = webBrowse(JSONObject().put("browseId", "FEwhat_to_watch"), BrowseResult::class.java) ?: return null
         val options = MediaGroupOptions.create(MediaGroup.TYPE_HOME)
         // The first chip is "All", the feed itself
@@ -652,7 +672,7 @@ internal open class BrowseService2 {
             return emptyList() // TV Home: its topic chips stay
         }
         if (mHomeChips == null) {
-            getHomeWeb()
+            getHomeWeb(forChips = true)
         }
         return mHomeChips
     }
@@ -688,6 +708,9 @@ internal open class BrowseService2 {
 
     @Volatile
     private var mHomeChips: List<MediaGroup?>? = null
+    private val mHomeWebLock = Any()
+    private var mSparePage: Pair<List<MediaGroup?>?, String?>? = null
+    private var mSpareAt = 0L
 
     private fun <T> webBrowse(body: JSONObject, type: Class<T>): T? {
         if (!WebSession.isSignedIn()) {

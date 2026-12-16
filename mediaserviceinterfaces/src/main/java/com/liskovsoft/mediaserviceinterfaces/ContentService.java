@@ -61,8 +61,8 @@ public interface ContentService {
     Observable<List<String>> getSearchTagsObserve(String searchText);
     Observable<MediaGroup> getSubscriptionsObserve();
     Observable<MediaGroup> getRssFeedObserve(String... channelIds);
-    /** MEETUBE(subs shorts): the channels' latest Shorts from their RSS feeds, newest first. */
-    Observable<MediaGroup> getRssShortsObserve(String... channelIds);
+    /** MEETUBE(subs shorts): the channels' latest uploads, videos and Shorts, from their RSS feeds, newest first. */
+    Observable<MediaGroup> getRssUploadsObserve(String... channelIds);
     /**
      * NOTE: recommended is a part of Home
      */

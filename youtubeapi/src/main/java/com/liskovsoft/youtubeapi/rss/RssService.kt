@@ -33,14 +33,15 @@ internal object RssService {
     }
 
     /**
-     * MEETUBE(subs shorts): the Shorts among each channel's last 15 uploads, newest first. The TV
-     * Subscriptions feed carries only one shelf of 30 Shorts and no later page has any.
+     * MEETUBE(subs shorts): each channel's last 15 uploads, videos and Shorts, newest first. The TV
+     * Subscriptions feed carries only one shelf of 30 Shorts and no later page has any; the videos
+     * tell which channels have something new. The group is of the Shorts type: they are what is shown.
      */
     @JvmStatic
-    fun getShortsFeed(vararg channelIds: String): MediaGroup? {
+    fun getUploadsFeed(vararg channelIds: String): MediaGroup? {
         val items = try {
             runBlocking {
-                channelIds.take(MAX_ITEMS).map { async(Dispatchers.IO) { fetchShorts(it) } }
+                channelIds.take(MAX_ITEMS).map { async(Dispatchers.IO) { fetchUploads(it) } }
                     .mapNotNull { it.await() }.flatten().toMutableList()
             }
         } catch (e: InterruptedException) {
@@ -54,9 +55,8 @@ internal object RssService {
         }
     }
 
-    private suspend fun fetchShorts(channelId: String): List<MediaItem>? = try {
+    private suspend fun fetchUploads(channelId: String): List<MediaItem>? = try {
         YouTubeRssParser(Helpers.toStream(YouTubeInfoExtractor.downloadWebpage(RSS_URL + channelId))).parse()
-            ?.filter { it.isShorts }
     } catch (e: Exception) {
         null
     }

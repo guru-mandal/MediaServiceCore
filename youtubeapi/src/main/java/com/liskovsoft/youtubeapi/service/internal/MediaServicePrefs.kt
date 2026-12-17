@@ -59,6 +59,13 @@ internal object MediaServicePrefs: SharedPreferencesBase(AppService.instance().c
         setData(getProfileDataKey(key), data)
     }
 
+    /** MEETUBE(phone subs): no account picked; its data is what "On this phone" keeps. */
+    fun isAnonymous(): Boolean = mProfileName == ANONYMOUS_PROFILE_NAME
+
+    fun getAnonymousData(key: String): String? = getData("${ANONYMOUS_PROFILE_NAME}_$key")
+
+    fun setAnonymousData(key: String, data: String?) = setData("${ANONYMOUS_PROFILE_NAME}_$key", data)
+
     private fun getProfileDataKey(dataKey: String) = "${mProfileName}_$dataKey"
 
     override fun getPrefsDir(): String = PREF_NAME

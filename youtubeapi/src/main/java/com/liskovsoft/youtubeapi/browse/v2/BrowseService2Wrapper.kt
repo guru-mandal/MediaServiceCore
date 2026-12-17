@@ -1,5 +1,6 @@
 package com.liskovsoft.youtubeapi.browse.v2
 
+import com.liskovsoft.mediaserviceinterfaces.data.ItemGroup
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem
 import com.liskovsoft.youtubeapi.channelgroups.ChannelGroupServiceImpl
@@ -41,27 +42,29 @@ internal object BrowseService2Wrapper: BrowseService2() {
 
     private fun getCachedChannels(subscribedChannels: MediaGroup?): MediaGroup? {
         if (subscribedChannels == null || subscribedChannels.isEmpty) {
-            val channelGroup = ChannelGroupServiceImpl.getSubscribedChannelGroup()
-
-            return if (channelGroup.isEmpty) null else channelGroup.let {
-                YouTubeMediaGroup(MediaGroup.TYPE_CHANNEL_UPLOADS).apply {
-                    mediaItems = it.items?.map {
-                        YouTubeMediaItem().apply {
-                            title = it.title
-                            secondTitle = it.subtitle
-                            channelId = it.channelId
-                            cardImageUrl = it.iconUrl
-                            badgeText = it.badge
-                        }
-                    }
-                }
-            }
+            return channelsOf(ChannelGroupServiceImpl.getSubscribedChannelGroup())
         }
 
         // NOTE: Can't backup. ReloadPageKey cannot be used without an account.
         // The channels contain reloadPageKey instead of channelId field.
 
         return subscribedChannels
+    }
+
+    /** A kept channel list as the subscribed channels' group, null when empty. */
+    fun channelsOf(channelGroup: ItemGroup): MediaGroup? {
+        return if (channelGroup.isEmpty) null else
+            YouTubeMediaGroup(MediaGroup.TYPE_CHANNEL_UPLOADS).apply {
+                mediaItems = channelGroup.items.toList().map {
+                    YouTubeMediaItem().apply {
+                        title = it.title
+                        secondTitle = it.subtitle
+                        channelId = it.channelId
+                        cardImageUrl = it.iconUrl
+                        badgeText = it.badge
+                    }
+                }
+            }
     }
 
     override fun getMyPlaylists(): MediaGroup? {

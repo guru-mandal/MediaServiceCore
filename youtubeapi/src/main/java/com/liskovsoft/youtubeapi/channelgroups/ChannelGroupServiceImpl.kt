@@ -27,6 +27,7 @@ internal object ChannelGroupServiceImpl: MediaServicePrefs.ProfileChangeListener
     private val mImportServices = listOf(PocketTubeService, GrayJayService, NewPipeService)
     private lateinit var mChannelGroups: MutableList<ItemGroup>
     private var mPersistAction: Disposable? = null
+    private var mPhoneGroups: MutableList<ItemGroup>? = null // signed in only: the signed-out profile's groups
     var cachedChannel: Item? = null
 
     init {
@@ -35,6 +36,7 @@ internal object ChannelGroupServiceImpl: MediaServicePrefs.ProfileChangeListener
     }
 
     override fun onProfileChanged() {
+        mPhoneGroups = null
         restoreData()
     }
 
@@ -90,6 +92,31 @@ internal object ChannelGroupServiceImpl: MediaServicePrefs.ProfileChangeListener
 
     fun getSubscribedChannelGroup(): ItemGroup {
         return findOrInitGroup(SUBSCRIPTIONS_GROUP_ID, SUBSCRIPTIONS_GROUP_NAME)
+    }
+
+    /**
+     * MEETUBE(phone subs): the subscriptions kept on this phone, apart from any account's. They are
+     * the signed-out profile's: signed out the live group, signed in that profile's data on disk.
+     */
+    @Synchronized
+    fun getPhoneChannelGroup(): ItemGroup {
+        if (MediaServicePrefs.isAnonymous()) {
+            return getSubscribedChannelGroup()
+        }
+
+        val groups = mPhoneGroups ?: Helpers.parseList(
+            Helpers.splitData(MediaServicePrefs.getAnonymousData(CHANNEL_GROUP_DATA)), 0, ItemGroupImpl::fromString
+        ).also { mPhoneGroups = it }
+
+        val group = groups.firstOrNull { it.id == SUBSCRIPTIONS_GROUP_ID }
+            ?: ItemGroupImpl(SUBSCRIPTIONS_GROUP_ID, SUBSCRIPTIONS_GROUP_NAME, null, mutableListOf()).also { groups.add(0, it) }
+
+        (group as ItemGroupImpl).onChange = {
+            MediaServicePrefs.setAnonymousData(CHANNEL_GROUP_DATA, Helpers.mergeData(groups))
+            PhoneSubs.onChanged()
+        }
+
+        return group
     }
 
     fun getSubscribedChannelIds(): Array<String>? {
@@ -204,8 +231,10 @@ internal object ChannelGroupServiceImpl: MediaServicePrefs.ProfileChangeListener
 
     @JvmStatic
     fun subscribe(subscribe: Boolean, channelId: String, title: String?, iconUrl: String?) {
-        val group: ItemGroup = getSubscribedChannelGroup()
+        subscribe(getSubscribedChannelGroup(), subscribe, channelId, title, iconUrl)
+    }
 
+    fun subscribe(group: ItemGroup, subscribe: Boolean, channelId: String, title: String?, iconUrl: String?) {
         if (subscribe) {
             val realCachedChannel = cachedChannel
             val newChannel = if (channelId == realCachedChannel?.channelId)
@@ -242,6 +271,9 @@ internal object ChannelGroupServiceImpl: MediaServicePrefs.ProfileChangeListener
     fun persistData() {
         RxHelper.disposeActions(mPersistAction)
         mPersistAction = RxHelper.runAsync(::persistDataReal, 5_000)
+        if (MediaServicePrefs.isAnonymous()) {
+            PhoneSubs.onChanged()
+        }
     }
 
     private fun persistDataReal() {

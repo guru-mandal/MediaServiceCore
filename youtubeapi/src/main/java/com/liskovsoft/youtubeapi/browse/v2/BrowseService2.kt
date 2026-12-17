@@ -633,6 +633,11 @@ internal open class BrowseService2 {
         }
         // Cold start asks for Home and its chips at once. Whichever came first fetched the page; one
         // the chips fetched and Home has not shown yet is Home's (it used to wait out a second fetch).
+        if (!forChips && BrowseServiceGates.webHomeRefresh) {
+            BrowseServiceGates.webHomeRefresh = false
+            mSparePage = null
+            mHomeWebNext?.let { next -> continueHomeWeb(next)?.let { return it } }
+        }
         if (!forChips) {
             val spare = mSparePage
             mSparePage = null
@@ -683,9 +688,18 @@ internal open class BrowseService2 {
         return WebHomeMediaGroup(result.getItems(), MediaGroupOptions.create(group.type), result.getContinuationToken(), group.title)
     }
 
+    /**
+     * #603: a page of nothing but Mixes (filtered out) made [webHomePage] null, which the Home walk
+     * takes for the end of the feed: Home stopped loading for good. Such a page is skipped instead.
+     */
     private fun continueHomeWeb(token: String): Pair<List<MediaGroup?>?, String?>? {
-        val result = webBrowse(JSONObject().put("continuation", token), ContinuationResult::class.java) ?: return null
-        return webHomePage(result.getItems(), result.getSections(), result.getContinuationToken())
+        var next = token
+        repeat(3) { // ponytail: 3 empty pages in a row still end the feed, so no request loop
+            val result = webBrowse(JSONObject().put("continuation", next), ContinuationResult::class.java) ?: return null
+            webHomePage(result.getItems(), result.getSections(), result.getContinuationToken())?.let { return it }
+            next = result.getContinuationToken() ?: return null
+        }
+        return null
     }
 
     private fun webHomePage(items: List<ItemWrapper?>?, sections: List<RichSectionRenderer?>?, next: String?): Pair<List<MediaGroup?>?, String?>? {
@@ -697,19 +711,25 @@ internal open class BrowseService2 {
         sections?.forEach { if (it != null) groups.add(RichSectionMediaGroup(it, options)) }
         groups.removeAll { it == null || it.isEmpty }
         android.util.Log.d("NetPath", "web-home page items=${items?.size ?: 0} mixes=${(items?.size ?: 0) - (videos?.size ?: 0)} sections=${sections?.size ?: 0} next=${next != null}")
-        return if (groups.isEmpty()) null else Pair(groups, next?.let { WEB_HOME_KEY + it })
+        if (groups.isEmpty()) return null
+        mHomeWebNext = next // a refresh goes on from here (#603); the feed's end starts it over
+        return Pair(groups, next?.let { WEB_HOME_KEY + it })
     }
 
     /**
      * The web session outlives the main account: with "no account" picked it still had the cookies,
-     * so Home stayed the signed-in feed. Web Home only goes with a main account.
+     * so Home stayed the signed-in feed. Web Home only goes with a main account. A brand account
+     * (page id) gets the TV feed: the web session speaks as its owner, only the TV one as the brand.
      */
-    private fun useWebHome() = BrowseServiceGates.webHome && YouTubeSignInService.instance().isSigned()
+    private fun useWebHome() = BrowseServiceGates.webHome && YouTubeSignInService.instance().isSigned() &&
+            (YouTubeSignInService.instance().selectedAccount as? com.liskovsoft.googlecommon.service.oauth.YouTubeAccount)?.pageIdToken == null
 
     @Volatile
     private var mHomeChips: List<MediaGroup?>? = null
     private val mHomeWebLock = Any()
     private var mSparePage: Pair<List<MediaGroup?>?, String?>? = null
+    @Volatile
+    private var mHomeWebNext: String? = null
     private var mSpareAt = 0L
 
     private fun <T> webBrowse(body: JSONObject, type: Class<T>): T? {

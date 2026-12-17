@@ -44,6 +44,15 @@ object BrowseServiceGates {
     @Volatile
     var webHome: Boolean = false
 
+    /**
+     * MEETUBE(#603): set by a pull to refresh, used up by the next web Home load. YouTube answers
+     * the same first pages to every fresh FEwhat_to_watch, so a refresh goes on from the last page
+     * loaded instead: new videos every time.
+     */
+    @JvmStatic
+    @Volatile
+    var webHomeRefresh: Boolean = false
+
     fun interface SectionListPacer {
         /**
          * Blocks the walking thread until page [nextPage] (2 = the first continuation) of a

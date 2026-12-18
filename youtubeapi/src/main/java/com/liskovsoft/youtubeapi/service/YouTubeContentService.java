@@ -438,6 +438,11 @@ class YouTubeContentService implements ContentService {
             return true;
         }
         String key = sHomeNextKey;
+        if (getBrowseService2().isWebHomeKey(key)) {
+            // MEETUBE(#609 log): web Home has one Shorts shelf, on its first page, with nothing behind it.
+            // Its later pages bring no shelves and a fresh web Home the same one: 16 fetches found nothing.
+            return false;
+        }
         int before = sHomeShorts.size();
         kotlin.Pair<List<MediaGroup>, String> page;
         if (key != null && sHomePagesWalked < HOME_SHORTS_MAX_PAGES) {

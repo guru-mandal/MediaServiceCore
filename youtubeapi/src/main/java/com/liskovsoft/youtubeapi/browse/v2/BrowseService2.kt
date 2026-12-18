@@ -38,6 +38,9 @@ internal open class BrowseService2 {
     //    return if (home?.size ?: 0 < 5) listOfNotNull(home, getRecommended()).flatten() else home
     //}
 
+    /** A Home page key from the account's web Home, not the TV one. */
+    fun isWebHomeKey(key: String?): Boolean = key?.startsWith(WEB_HOME_KEY) == true
+
     fun getHome(): Pair<List<MediaGroup?>?, String?>? {
         //val rows = getBrowseRows(BrowseApiHelper.getHomeQueryWeb(), MediaGroup.TYPE_HOME)
         //

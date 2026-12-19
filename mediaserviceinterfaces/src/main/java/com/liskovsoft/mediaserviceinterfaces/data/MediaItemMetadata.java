@@ -33,6 +33,11 @@ public interface MediaItemMetadata {
         return -1;
     }
 
+    /** MEETUBE(exact counts): the same for {@link #getViewCount()}; -1 on a live stream too. */
+    default long getViewCountNumber() {
+        return -1;
+    }
+
     String getVideoId();
     MediaItem getNextVideo();
     MediaItem getShuffleVideo();

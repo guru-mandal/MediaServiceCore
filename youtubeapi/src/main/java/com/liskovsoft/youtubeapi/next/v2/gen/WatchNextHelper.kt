@@ -97,6 +97,11 @@ internal fun VideoMetadataRenderer.getVideoOwner() = owner?.videoOwnerRenderer
 internal fun VideoMetadataRenderer.getTitle() = title?.getText()
 internal fun VideoMetadataRenderer.getLongViewCountText() = viewCount?.videoViewCountRenderer?.viewCount?.getText() ?: viewCountText?.getText()
 internal fun VideoMetadataRenderer.getViewCountText() = viewCount?.videoViewCountRenderer?.shortViewCount?.getText() ?: shortViewCountText?.getText()
+private val WHOLE_COUNT = Regex("(?<![\\d.,])\\d{1,3}(?:[.,'\u2019\\s\u00A0\u202F]?\\d{2,3})*(?![\\p{L}\\d]|[.,]\\d)")
+/** MEETUBE(exact counts): "738,123 views" -> 738123; -1 when [text] is the [short] form ("738K views") or has no whole number. */
+internal fun wholeCount(text: String?, short: String?): Long =
+    if (text == null || text == short) -1
+    else WHOLE_COUNT.find(text)?.value?.filter { it.isDigit() }?.toLongOrNull() ?: -1
 internal fun VideoMetadataRenderer.isLive() = viewCount?.videoViewCountRenderer?.isLive
 internal fun VideoMetadataRenderer.getDateText() = dateText?.getAccessibilityLabel() // contains relative published date (e.g. 1 hour ago)
 internal fun VideoMetadataRenderer.getPublishedTime() = publishedTimeText?.getText() ?: publishedTime?.getText()

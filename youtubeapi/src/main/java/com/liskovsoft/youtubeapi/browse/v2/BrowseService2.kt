@@ -639,7 +639,13 @@ internal open class BrowseService2 {
         if (!forChips && BrowseServiceGates.webHomeRefresh) {
             BrowseServiceGates.webHomeRefresh = false
             mSparePage = null
-            mHomeWebNext?.let { next -> continueHomeWeb(next)?.let { return it } }
+            BrowseServiceGates.webHomeNext?.let { next -> continueHomeWeb(next)?.let { return it } }
+        }
+        if (!forChips) {
+            BrowseServiceGates.webHomeResume?.let { resume ->
+                BrowseServiceGates.webHomeResume = null
+                continueHomeWeb(resume)?.let { mSparePage = null; return it }
+            }
         }
         if (!forChips) {
             val spare = mSparePage
@@ -660,6 +666,8 @@ internal open class BrowseService2 {
 
     private fun fetchHomeWeb(): Pair<List<MediaGroup?>?, String?>? {
         val result = webBrowse(JSONObject().put("browseId", "FEwhat_to_watch"), BrowseResult::class.java) ?: return null
+        mChipCursor = 0
+        mInChips = false
         val options = MediaGroupOptions.create(MediaGroup.TYPE_HOME)
         // The first chip is "All", the feed itself
         mHomeChips = result.getChips()?.drop(1)?.mapNotNull { chip ->
@@ -700,12 +708,35 @@ internal open class BrowseService2 {
         repeat(3) { // ponytail: 3 empty pages in a row still end the feed, so no request loop
             val result = webBrowse(JSONObject().put("continuation", next), ContinuationResult::class.java) ?: return null
             webHomePage(result.getItems(), result.getSections(), result.getContinuationToken())?.let { return it }
-            next = result.getContinuationToken() ?: return null
+            // A chip of nothing but Mixes (filtered out) gives way to the next chip.
+            next = (if (mInChips) nextChipToken() else null) ?: result.getContinuationToken() ?: nextChipToken() ?: return null
         }
         return null
     }
 
-    private fun webHomePage(items: List<ItemWrapper?>?, sections: List<RichSectionRenderer?>?, next: String?): Pair<List<MediaGroup?>?, String?>? {
+    /**
+     * #656: YouTube's web Home ends after ~11 pages, and loading it again gives the same pages, so
+     * Home stopped at ~200 cards. Past its end it goes on through Home's own chips, one after another
+     * (each a feed of its own: New to you, the topics, Music...), the way the YouTube app never runs dry.
+     */
+    private fun nextChipToken(): String? {
+        val chips = mHomeChips ?: return null
+        while (mChipCursor < chips.size) {
+            val token = chips[mChipCursor++]?.nextPageKey
+            if (token != null) {
+                mInChips = true
+                return token
+            }
+        }
+        return null
+    }
+
+    @Volatile
+    private var mChipCursor = 0
+    @Volatile
+    private var mInChips = false
+
+    private fun webHomePage(items: List<ItemWrapper?>?, sections: List<RichSectionRenderer?>?, pageNext: String?): Pair<List<MediaGroup?>?, String?>? {
         val options = MediaGroupOptions.create(MediaGroup.TYPE_HOME)
         // The web feed fills up with "Mix - ..." radio tiles (RD playlists), far more than the
         // YouTube app's Home shows; they stay one tap away under YouTube's own Mixes chip.
@@ -713,9 +744,10 @@ internal open class BrowseService2 {
         val groups = mutableListOf<MediaGroup?>(WebHomeMediaGroup(videos, options))
         sections?.forEach { if (it != null) groups.add(RichSectionMediaGroup(it, options)) }
         groups.removeAll { it == null || it.isEmpty }
-        android.util.Log.d("NetPath", "web-home page items=${items?.size ?: 0} mixes=${(items?.size ?: 0) - (videos?.size ?: 0)} sections=${sections?.size ?: 0} next=${next != null}")
+        android.util.Log.d("NetPath", "web-home page items=${items?.size ?: 0} mixes=${(items?.size ?: 0) - (videos?.size ?: 0)} sections=${sections?.size ?: 0} next=${pageNext != null} chips=$mChipCursor")
         if (groups.isEmpty()) return null
-        mHomeWebNext = next // a refresh goes on from here (#603); the feed's end starts it over
+        val next = pageNext ?: nextChipToken()
+        BrowseServiceGates.webHomeNext = next // a refresh goes on from here (#603); the feed's end starts it over
         return Pair(groups, next?.let { WEB_HOME_KEY + it })
     }
 
@@ -731,8 +763,6 @@ internal open class BrowseService2 {
     private var mHomeChips: List<MediaGroup?>? = null
     private val mHomeWebLock = Any()
     private var mSparePage: Pair<List<MediaGroup?>?, String?>? = null
-    @Volatile
-    private var mHomeWebNext: String? = null
     private var mSpareAt = 0L
 
     private fun <T> webBrowse(body: JSONObject, type: Class<T>): T? {

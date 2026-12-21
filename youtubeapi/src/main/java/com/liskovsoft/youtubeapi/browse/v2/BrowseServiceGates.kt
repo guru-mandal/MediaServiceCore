@@ -53,6 +53,23 @@ object BrowseServiceGates {
     @Volatile
     var webHomeRefresh: Boolean = false
 
+    /**
+     * MEETUBE(#656): the web Home's next page, after the last one loaded. The app keeps it when it
+     * goes to the background and hands it back as [webHomeResume] on the next open.
+     */
+    @JvmStatic
+    @Volatile
+    var webHomeNext: String? = null
+
+    /**
+     * MEETUBE(#656): used up by the first web Home load: it goes on from this page. Every open used
+     * to show the same Home, YouTube answers the same first pages to every fresh FEwhat_to_watch.
+     * A token that no longer works falls back to that fresh first page.
+     */
+    @JvmStatic
+    @Volatile
+    var webHomeResume: String? = null
+
     fun interface SectionListPacer {
         /**
          * Blocks the walking thread until page [nextPage] (2 = the first continuation) of a

@@ -675,7 +675,10 @@ internal open class BrowseService2 {
             val title = chip?.getTitle()
             if (token != null && title != null) WebHomeMediaGroup(null, options, token, title) else null
         }
+        // #646: a first page with no videos (empty, or only Mixes) goes on to the chips instead of
+        // leaving Home empty with its chips showing.
         return webHomePage(result.getItems(), result.getSections(), result.getContinuationToken())
+            ?: nextChipToken()?.let { continueHomeWeb(it) }
     }
 
     /**

@@ -359,11 +359,30 @@ class YouTubeContentService implements ContentService {
     /** Home pages the walk fetched, by the key Home's walk will ask with. */
     private static final Map<String, kotlin.Pair<List<MediaGroup>, String>> sHomePages = new ConcurrentHashMap<>();
 
+    /**
+     * MEETUBE(issue #678): the rows and pages are the account's: a switch drops them and the next Home
+     * walks again. Off the switch's thread, since a walk holds the lock over its fetches.
+     */
+    private static final com.liskovsoft.mediaserviceinterfaces.SignInService.OnAccountChange sHomeShortsReset = account ->
+            new Thread(() -> {
+                synchronized (sHomeShortsLock) {
+                    sHomeShorts.clear();
+                    sShortsRows.clear();
+                    sHomeNextKey = null;
+                    sHomePagesWalked = 0;
+                    sHomeRounds = 0;
+                    sHomeRoundAdded = 0;
+                    sHomePages.clear();
+                    sHomeShortsStarted.set(false);
+                }
+            }, "meetube-home-shorts-reset").start();
+
     // ponytail: once per process; a long session keeps its launch's rows (ShortsSeen skips the played ones).
     private void startHomeShortsWalk(kotlin.Pair<List<MediaGroup>, String> firstPage) {
         if (firstPage == null || !sHomeShortsStarted.compareAndSet(false, true)) {
             return;
         }
+        YouTubeSignInService.instance().addOnAccountChange(sHomeShortsReset); // a set: once however often
         synchronized (sHomeShortsLock) {
             addHomeShorts(firstPage.getFirst());
             sHomeNextKey = firstPage.getSecond();

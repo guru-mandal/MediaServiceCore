@@ -630,6 +630,10 @@ internal open class BrowseService2 {
      * off, or any failure) leaves Home to the TV path.
      */
     private fun getHomeWeb(forChips: Boolean = false): Pair<List<MediaGroup?>?, String?>? = synchronized(mHomeWebLock) {
+        if (!mWatchingAccounts) {
+            mWatchingAccounts = true
+            YouTubeSignInService.instance().addOnAccountChange(mAccountReset) // held weakly: the field keeps it
+        }
         if (!useWebHome()) {
             mHomeChips = null
             return null
@@ -765,8 +769,25 @@ internal open class BrowseService2 {
     @Volatile
     private var mHomeChips: List<MediaGroup?>? = null
     private val mHomeWebLock = Any()
+    @Volatile
     private var mSparePage: Pair<List<MediaGroup?>?, String?>? = null
     private var mSpareAt = 0L
+    @Volatile
+    private var mWatchingAccounts = false
+
+    /**
+     * MEETUBE(issue #678): the web Home's chips, spare page and next page are the account's own. A
+     * switch drops them, or the next account's Home went on from the last one's feed. Not under
+     * [mHomeWebLock]: a Home fetch holds it, and this runs on the switch.
+     */
+    private val mAccountReset = SignInService.OnAccountChange {
+        mHomeChips = null
+        mSparePage = null
+        mChipCursor = 0
+        mInChips = false
+        BrowseServiceGates.webHomeNext = null
+        BrowseServiceGates.webHomeResume = null
+    }
 
     private fun <T> webBrowse(body: JSONObject, type: Class<T>): T? {
         if (!WebSession.isSignedIn()) {

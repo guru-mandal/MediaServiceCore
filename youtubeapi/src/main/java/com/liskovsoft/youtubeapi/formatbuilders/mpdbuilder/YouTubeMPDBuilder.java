@@ -138,7 +138,7 @@ public class YouTubeMPDBuilder implements MPDBuilder {
         attribute("", "minBufferTime", "PT1.500S");
 
         // https://docs.unified-streaming.com/documentation/live/configure-dynamic-mpd.html
-        if (isLive()) {
+        if (isDynamicLive()) {
             attribute("", "profiles", "urn:mpeg:dash:profile:isoff-on-demand:2011"); // Better caching. Default is isoff-main.
             attribute("", "type", "dynamic");
             attribute("", "minimumUpdatePeriod", "P100Y"); // no refresh (there is no dash url)
@@ -171,7 +171,7 @@ public class YouTubeMPDBuilder implements MPDBuilder {
 
         startTag("", "Period");
 
-        if (isLive()) {
+        if (isDynamicLive()) {
             // yt:segmentIngestTime="2019-01-06T17:55:24.836"
             attribute("", "start", "PT0S"); // mandatory attr
             // TESTING
@@ -749,7 +749,21 @@ public class YouTubeMPDBuilder implements MPDBuilder {
 
     @Override
     public boolean isDynamic() {
-        return isLive();
+        return isDynamicLive();
+    }
+
+    /**
+     * MEETUBE(post-live): a stream that ended a few hours ago still serves live segments (live=1,
+     * sq=N, no index ranges) until it is processed, but it is over: a static manifest of its known
+     * length, so it plays from the start. As a dynamic one media3 put it at its live edge, the end,
+     * and it ended at once (autoplay's countdown on open).
+     */
+    private boolean isDynamicLive() {
+        if (!isLive()) {
+            return false;
+        }
+        String length = mInfo.getLengthSeconds();
+        return mInfo.isLive() || length == null || Helpers.parseInt(length) <= 0;
     }
 
     @Override

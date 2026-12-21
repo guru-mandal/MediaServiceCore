@@ -211,9 +211,21 @@ public class PlaylistServiceWrapper extends PlaylistService {
 
     @Override
     public void removeFromPlaylist(String playlistId, String videoId) {
-        super.removeFromPlaylist(playlistId, videoId);
+        if (!isLocalOnly(playlistId)) {
+            super.removeFromPlaylist(playlistId, videoId);
+        }
 
         removeFromCachedPlaylist(playlistId, videoId);
+    }
+
+    /**
+     * MEETUBE: a playlist kept only on this device has an id of ours that YouTube never saw, and it
+     * answers "Request contains an invalid argument": since #390 made that fatal, nothing could leave it.
+     */
+    private boolean isLocalOnly(String playlistId) {
+        List<PlaylistInfo> remote = mCachedPlaylistInfos;
+        return remote != null && PlaylistGroupServiceImpl.findPlaylistGroup(playlistId) != null
+                && !Helpers.containsIf(remote, info -> Helpers.equals(info.getPlaylistId(), playlistId));
     }
 
     private void removeFromCachedPlaylist(String playlistId, String videoId) {

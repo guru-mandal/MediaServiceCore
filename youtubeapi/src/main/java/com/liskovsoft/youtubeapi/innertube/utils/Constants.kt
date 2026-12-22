@@ -114,6 +114,18 @@ internal object CLIENTS {
         USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
     )
 
+    // YouTube Studio's iOS producer app. For a live stream it answers with an HLS manifest and no
+    // formats, made-for-kids streams included, which VISIONOS and ANDROID_VR refuse.
+    val IOS_PRODUCER = CLIENT(
+        NAME = "IOS_PRODUCER",
+        VERSION = "0.147.945",
+        DEVICE_MAKE = "Apple",
+        DEVICE_MODEL = "iPhone16,2",
+        OS_NAME = "iPhone",
+        OS_VERSION = "18.3.2.22D82",
+        USER_AGENT = "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"
+    )
+
     val YTSTUDIO_ANDROID = CLIENT(
         NAME = "ANDROID_CREATOR",
         VERSION = "22.43.101"
@@ -165,6 +177,7 @@ internal object CLIENTS {
         "ANDROID" to ANDROID,
         "ANDROID_VR" to ANDROID_VR,
         "VISIONOS" to VISIONOS,
+        "IOS_PRODUCER" to IOS_PRODUCER,
         "YTSTUDIO_ANDROID" to YTSTUDIO_ANDROID,
         "YTMUSIC_ANDROID" to YTMUSIC_ANDROID,
         "TV" to TV,
@@ -204,6 +217,7 @@ internal val CLIENT_NAME_IDS: Map<String, String> = mapOf(
     "ANDROID_MUSIC" to "21",
     "ANDROID_VR" to "28",
     "VISIONOS" to "101",
+    "IOS_PRODUCER" to "92",
     "TVHTML5" to "7",
     "TVHTML5_SIMPLY" to "74",
     "TVHTML5_SIMPLY_EMBEDDED_PLAYER" to "85",

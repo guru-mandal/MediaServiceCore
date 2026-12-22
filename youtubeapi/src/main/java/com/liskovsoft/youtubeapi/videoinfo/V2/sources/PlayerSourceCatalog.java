@@ -96,6 +96,8 @@ public final class PlayerSourceCatalog {
                         + "2; the other stream had no content length)");
         add(AppClient.IOS, APP_VISITOR, NONE, PlayerSource.Xhr.TRUE, PLAYER, SPECULATIVE,
                 "mostly SABR-only answers (netbench)");
+        add(AppClient.IOS_PRODUCER, APP_VISITOR, NONE, PlayerSource.Xhr.TRUE, PLAYER, SPECULATIVE,
+                "live only: HLS for made-for-kids streams too (2026-12-22, signed out: 3 of 3 lives)");
         // Token-free, but on the web session's visitor (PoTokenGate.getWebVisitorDataForPlayer).
         add(AppClient.ANDROID_VR, WEB_SESSION, PLAYER_REQUEST_OPT_IN, PlayerSource.Xhr.TRUE, PLAYER,
                 SPECULATIVE, "the live DASH route; body token only with debug.arc.player_pot=1");

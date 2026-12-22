@@ -639,6 +639,89 @@ public class VideoInfoPlannerTest {
         assertEquals("ANDROID_VR", calls().get(0));
     }
 
+    /**
+     * A made-for-kids live (many church streams): VISIONOS and ANDROID_VR refuse it and TV_TIZEN
+     * answers formats without a manifest, which the player cannot start. IOS_PRODUCER's HLS plays.
+     */
+    @Test
+    public void aKidsLiveIsServedByTheProducer() {
+        VideoInfoBotWallTest.ShadowWalk.script = VideoInfoPlannerTest::kidsLiveAnswer;
+        for (boolean signedIn : new boolean[] {false, true}) {
+            VideoInfoBotWallTest.ShadowWalk.signedIn = signedIn;
+            assertEquals(AppClient.IOS_PRODUCER, open("live").getClient());
+            assertEquals(Arrays.asList("VISIONOS", "IOS_PRODUCER", "ANDROID_VR"), calls());
+        }
+    }
+
+    /** The account route first: its manifest-free live answer sends the walk to ANDROID_VR's DASH. */
+    @Test
+    public void aLiveWithoutAManifestGoesToTheDashClient() {
+        VideoInfoBotWallTest.ShadowWalk.signedIn = true;
+        VideoInfoService.setAccountRouteFirst(true);
+        try {
+            VideoInfoBotWallTest.ShadowWalk.script = (client, auth) -> client == AppClient.TV_TIZEN
+                    ? kidsLiveAnswer(client, auth) : liveAnswer(client, auth);
+            assertEquals(AppClient.ANDROID_VR, open("live").getClient());
+            assertEquals(Arrays.asList("TV_TIZEN+auth", "ANDROID_VR"), calls());
+
+            VideoInfoBotWallTest.ShadowWalk.script = VideoInfoPlannerTest::kidsLiveAnswer;
+            assertEquals(AppClient.IOS_PRODUCER, open("live").getClient());
+            assertEquals(Arrays.asList("TV_TIZEN+auth", "ANDROID_VR", "IOS_PRODUCER"), calls());
+        } finally {
+            VideoInfoService.setAccountRouteFirst(false);
+        }
+    }
+
+    /** VISIONOS served the live over HLS, then ANDROID_VR was challenged: the stream, not the challenge. */
+    @Test
+    public void aHeldLiveBeatsALaterChallenge() {
+        VideoInfoBotWallTest.ShadowWalk.script = (client, auth) -> client == AppClient.ANDROID_VR
+                ? botCheck(auth) : liveAnswer(client, auth);
+        for (int i = 0; i < 2; i++) { // the second open: no circuit answers it without a request
+            assertEquals(AppClient.VISIONOS, open("live").getClient());
+            assertEquals(Arrays.asList("VISIONOS", "ANDROID_VR"), calls());
+        }
+    }
+
+    /** A network that challenges every guest: the account route proves the stream live, the producer plays it. */
+    @Test
+    public void aLiveBehindTheBotWallIsServed() {
+        VideoInfoBotWallTest.ShadowWalk.signedIn = true;
+        VideoInfoBotWallTest.ShadowWalk.script = (client, auth) -> client == AppClient.TV_TIZEN
+                || client == AppClient.IOS_PRODUCER ? kidsLiveAnswer(client, auth) : botCheck(auth);
+        for (int i = 0; i < 4; i++) {
+            assertEquals(AppClient.IOS_PRODUCER, open("live" + i).getClient());
+        }
+    }
+
+    /** Members only is the same for every client, and a VOD never needs the live source. */
+    @Test
+    public void theProducerIsAskedOnlyForALive() {
+        VideoInfoBotWallTest.ShadowWalk.script = (client, auth) -> unplayable(NOT_AVAILABLE, auth);
+        open("gone");
+        assertFalse(calls().contains("IOS_PRODUCER"));
+    }
+
+    private static VideoInfo botCheck(boolean auth) {
+        return parse("{\"playabilityStatus\": {\"status\": \"LOGIN_REQUIRED\","
+                + " \"reason\": \"Sign in to confirm you're not a bot\"}}", auth);
+    }
+
+    private static VideoInfo kidsLiveAnswer(AppClient client, boolean auth) {
+        String details = "\"videoDetails\": {\"videoId\": \"live\", \"isLive\": true, \"isLiveContent\": true}";
+        if (client == AppClient.IOS_PRODUCER) {
+            return parse("{\"playabilityStatus\": {\"status\": \"OK\"}, " + details + ", \"streamingData\":"
+                    + " {\"hlsManifestUrl\": \"https://media.invalid/live.m3u8\"}}", auth);
+        }
+        if (client == AppClient.TV_TIZEN) {
+            return parse("{\"playabilityStatus\": {\"status\": \"OK\"}, " + details + ", \"streamingData\":"
+                    + " {\"adaptiveFormats\": [{\"itag\": 137, \"mimeType\": \"video/mp4\","
+                    + " \"url\": \"https://media.invalid/v\"}]}}", auth);
+        }
+        return parse("{\"playabilityStatus\": {\"status\": \"UNPLAYABLE\", \"reason\": \""
+                + NOT_AVAILABLE + "\"}, " + details + "}", auth);
+    }
+
     private static VideoInfo liveAnswer(AppClient client, boolean auth) {
         return parse("{\"playabilityStatus\": {\"status\": \"OK\"}, \"videoDetails\": {\"videoId\": \"live\","
                 + " \"isLive\": true, \"isLiveContent\": true}, \"streamingData\": {\"hlsManifestUrl\":"

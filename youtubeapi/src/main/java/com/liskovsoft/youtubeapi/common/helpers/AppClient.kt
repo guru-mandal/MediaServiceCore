@@ -120,7 +120,13 @@ internal enum class AppClient(
      * Verified with our OAuth bearer on the Pixel 9 on 2026-09-25 (Wi-Fi, owner's account):
      * status=OK srvAuth=y, dash-mpd, first frame, a seek to 60 %, 150 s with no 403.
      */
-    TV_TIZEN(TV, clientVersion = "5.20260707", userAgent = USER_AGENT_TIZEN, postData = POST_DATA_TIZEN_DEVICE);
+    TV_TIZEN(TV, clientVersion = "5.20260707", userAgent = USER_AGENT_TIZEN, postData = POST_DATA_TIZEN_DEVICE),
+    // Live only (see NEWTUBE(live-source) in VideoInfoService): not in any planned order. At the END for the
+    // same ordinal reason as VISIONOS.
+    IOS_PRODUCER(CLIENTS.IOS_PRODUCER.NAME, CLIENTS.IOS_PRODUCER.VERSION, CLIENT_NAME_IDS[CLIENTS.IOS_PRODUCER.NAME],
+        userAgent = CLIENTS.IOS_PRODUCER.USER_AGENT!!, referer = null,
+        postData = String.format(POST_DATA_VISIONOS_DEVICE, CLIENTS.IOS_PRODUCER.DEVICE_MAKE,
+            CLIENTS.IOS_PRODUCER.DEVICE_MODEL, CLIENTS.IOS_PRODUCER.OS_NAME, CLIENTS.IOS_PRODUCER.OS_VERSION));
 
     constructor(baseClient: AppClient, clientVersion: String? = null, userAgent: String? = null, postData: String? = null, postDataBrowse: String? = null):
             this(baseClient.clientName, clientVersion ?: baseClient.clientVersion, baseClient.innerTubeName,

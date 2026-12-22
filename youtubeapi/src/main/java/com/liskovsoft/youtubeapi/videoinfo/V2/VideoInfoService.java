@@ -1995,6 +1995,8 @@ public class VideoInfoService extends VideoInfoServiceBase {
         // explicit bot text) this walk was answered with; see isChallengeConfirmed.
         final java.util.Set<String> signInReasons = new java.util.HashSet<>();
         VideoInfo liveWithoutDash = null;
+        // NEWTUBE(live-source): an answer of this walk said the video is live now.
+        boolean liveSeen = false;
         // Round trips saved by not probing clients that cannot return a live dash manifest.
         int liveDashSkipped = 0;
         // Holds a challenge the walk carried on past, and tracks whether the ring was finished.
@@ -2067,10 +2069,10 @@ public class VideoInfoService extends VideoInfoServiceBase {
                 break;
             }
 
-            // A playable live result is already held and ONLY a dash manifest can improve on it
-            // (see sPreferDashManifestForLive), so a client that never returns one cannot change
-            // the outcome - it can only add a round trip. See isLiveDashCandidate.
-            if (liveWithoutDash != null && !isLiveDashCandidate(nextType)) {
+            // A live result the player can start (HLS) is already held and ONLY a dash manifest can
+            // improve on it (see sPreferDashManifestForLive), so a client that never returns one
+            // cannot change the outcome - it can only add a round trip. See isLiveDashCandidate.
+            if (hasHls(liveWithoutDash) && !isLiveDashCandidate(nextType)) {
                 liveDashSkipped++;
                 continue;
             }
@@ -2219,6 +2221,25 @@ public class VideoInfoService extends VideoInfoServiceBase {
                 android.util.Log.d("NetPath", "player-ring anon-tizen next after=" + nextType
                         + " attempt=" + attempt + " reason=unplayable");
             }
+            // NEWTUBE(live-source): the player starts a live only from a manifest, and a
+            // made-for-kids live gets none from the lane: VISIONOS and ANDROID_VR refuse it, TV_TIZEN
+            // answers formats alone. IOS_PRODUCER's HLS is asked next (2026-12-22: 3 of 3 lives).
+            // After a playable answer without a manifest the DASH source goes first, if still due.
+            if (planned) {
+                liveSeen |= result != null && result.isLive() && (playable || result.isUnknownRestricted()
+                        && BotCheckDetector.definitiveUnplayableKey(result.getRawPlayabilityStatus(),
+                                result.getPlayabilityStatus()) == null);
+                boolean startable = hasHls(liveWithoutDash)
+                        || playable && (result.getDashManifestUrl() != null || hasHls(result));
+                AppClient liveSource = playable && !wallPlan.walled
+                        && visitOrder.subList(visitIndex + 1, visitOrder.size()).contains(PhoneSourcePlanner.LIVE_SOURCE)
+                        ? PhoneSourcePlanner.LIVE_SOURCE : AppClient.IOS_PRODUCER;
+                if (liveSeen && !startable && !attempted.contains(liveSource)) {
+                    visitOrder = insertAfter(visitOrder, visitIndex, liveSource);
+                    android.util.Log.d("NetPath", "player-ring live-source next=" + liveSource
+                            + " after=" + nextType + " attempt=" + attempt);
+                }
+            }
             // Signed out, the account route is one more anonymous identity: on a walled
             // attachment it gets ONE ask per wall, whatever it answers - a timeout, a reload-page
             // or SABR-only answer included, none of which the challenge path above records.
@@ -2339,6 +2360,8 @@ public class VideoInfoService extends VideoInfoServiceBase {
                         android.util.Log.d("NetPath", "live-card stale-served video=" + videoId
                                 + " client=" + staleLive.getClient() + " before=challenge attempts=" + attempt);
                         return staleLive;
+                    } else if (hasHls(liveWithoutDash)) {
+                        return liveWithoutDash; // the same for a live held for its HLS
                     } else if (isChallengeConfirmed(signal, videoId, signInReasons.size() <= 1)) {
                         tripBotCheckCircuit(result, nextType, signal, authenticated,
                                 botCheck.ringExhausted());
@@ -2414,8 +2437,10 @@ public class VideoInfoService extends VideoInfoServiceBase {
                 }
                 // NEWTUBE(botwall): same for the wall, from ANY anonymous identity - except the
                 // account route asked anonymously, which serving behind a wall says nothing about
-                // the rest of the anonymous ring (keeping the wall keeps the short walk).
+                // the rest of the anonymous ring (keeping the wall keeps the short walk). Nor does
+                // the live-only IOS_PRODUCER.
                 if (mobileWall && !result.isAuth() && nextType != BotWallBook.ACCOUNT_ROUTE
+                        && nextType != AppClient.IOS_PRODUCER
                         && mBotWall.hasSuspicion(android.os.SystemClock.elapsedRealtime())
                         && mBotWall.noteAnonServed(wallKeys.network())) {
                     android.util.Log.w("NetPath", "player-ring botwall cleared reason=anon-served"
@@ -2434,7 +2459,7 @@ public class VideoInfoService extends VideoInfoServiceBase {
                 // Mobile live routing (see sPreferDashManifestForLive): hold an HLS-only live
                 // result and keep walking toward a dash-manifest client.
                 if (sPreferDashManifestForLive && result.isLive() && result.getDashManifestUrl() == null) {
-                    if (liveWithoutDash == null) {
+                    if (liveWithoutDash == null || !hasHls(liveWithoutDash) && hasHls(result)) {
                         liveWithoutDash = result;
                         android.util.Log.d("NetPath", "player-ring " + nextType
                                 + " live-no-dash, walking on");
@@ -2493,6 +2518,9 @@ public class VideoInfoService extends VideoInfoServiceBase {
                 && !isChallengeConfirmed(challenge.signal, videoId, signInReasons.size() <= 1)) {
             challenge = null; // the video's own refusal is published below
         }
+        if (hasHls(liveWithoutDash)) {
+            challenge = null; // something played: ANDROID_VR's challenge only cost the DASH manifest
+        }
         if (challenge != null) {
             tripBotCheckCircuit(challenge.result, challenge.client, challenge.signal,
                     challenge.authAttempted, challenge.ringExhausted);
@@ -2510,6 +2538,10 @@ public class VideoInfoService extends VideoInfoServiceBase {
                     + " attempts=" + attempt + " nonCandidatesSkipped=" + liveDashSkipped);
         }
         return liveWithoutDash != null ? liveWithoutDash : firstUnplayable;
+    }
+
+    private static boolean hasHls(@Nullable VideoInfo result) {
+        return result != null && result.getHlsManifestUrl() != null;
     }
 
     /**

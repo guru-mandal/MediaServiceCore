@@ -537,7 +537,8 @@ internal open class BrowseService2 {
 
         var shortTab: MediaGroup? = null
 
-        homeResult?.let { it.getTabs()?.drop(1)?.forEach { // skip first tab - Home (repeats Videos)
+        // Skip Home (repeats Videos). MEETUBE: by its id, not its place: a channel with only Shorts has no Home.
+        homeResult?.let { it.getTabs()?.filterNot { tab -> tab?.isHomeTab() == true }?.forEach {
             if (!tabsOnly && it?.title?.contains("Shorts") == true) { // move Shorts tab lower
                 shortTab = TabMediaGroup(it, channelOptions)
                 return@forEach

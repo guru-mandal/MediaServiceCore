@@ -70,6 +70,8 @@ internal fun TabRenderer.getTitle(): String? = title
 internal fun TabRenderer.getBrowseId(): String? = endpoint?.getBrowseId()
 internal fun TabRenderer.getReloadToken(): String? = content?.tvSurfaceContentRenderer?.continuation?.getContinuationToken()
 internal fun TabRenderer.getParams(): String? = endpoint?.getParams()
+/** A channel's Home tab: its params start with the protobuf field 2 = "featured". */
+internal fun TabRenderer.isHomeTab(): Boolean = getParams()?.startsWith("EghmZWF0dXJlZ") == true
 /**
  * NEWTUBE(feed-avatars): a channel tab of the TV Subscriptions page browses FEsubscriptions, so its
  * browseId is not the channel's. The channel id is inside its params, a base64 protobuf

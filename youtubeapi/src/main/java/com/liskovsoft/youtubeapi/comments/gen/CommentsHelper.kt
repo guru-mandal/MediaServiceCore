@@ -22,5 +22,6 @@ internal fun CommentRenderer.getUnLikeParams() = actionButtons?.commentActionBut
 internal fun CommentRenderer.getPinnedLabel() = pinnedCommentBadge?.pinnedCommentBadgeRenderer?.label?.getText()
 internal fun CommentRenderer.getImageUrl() = imageAttachmentViewModel?.commentImageAttachmentViewModel?.image?.getHighResThumbnailUrl()
 internal fun CommentRenderer.getImageAspectRatio() = imageAttachmentViewModel?.commentImageAttachmentViewModel?.aspectRatio ?: 0f
+internal fun CommentRenderer.isDisliked() = voteStatus == "DISLIKE"
 internal fun CommentRenderer.getDislikeParams() = actionButtons?.commentActionButtonsRenderer?.dislikeButton?.toggleButtonRenderer?.getDefaultParams()
 internal fun CommentRenderer.getUnDislikeParams() = actionButtons?.commentActionButtonsRenderer?.dislikeButton?.toggleButtonRenderer?.getToggleParams()

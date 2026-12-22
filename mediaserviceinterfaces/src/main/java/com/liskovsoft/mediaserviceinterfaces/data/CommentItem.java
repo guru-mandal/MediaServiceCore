@@ -18,6 +18,10 @@ public interface CommentItem {
     @Nullable
     String getNestedCommentsKey();
     boolean isLiked();
+    /** MEETUBE(comment-dislike) */
+    default boolean isDisliked() {
+        return false;
+    }
     @Nullable
     String getLikeCount();
     @Nullable

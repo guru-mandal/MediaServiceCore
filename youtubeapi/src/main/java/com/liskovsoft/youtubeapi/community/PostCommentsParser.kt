@@ -30,6 +30,28 @@ internal object PostCommentsParser {
     /** What a reply to a comment needs, by comment id (only on a signed-in page). */
     val replyParams: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()
 
+    /** What reporting a comment needs, by comment id: only a signed-in answer has it, and not for one's own. */
+    val reportParams: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()
+
+    /** Fills [reportParams] from the "Report" row of every comment and reply in [response]. */
+    fun readReportParams(response: JSONObject) {
+        val toolbars = HashMap<String, JSONObject>()
+        walk(response) { node ->
+            node.optJSONObject("engagementToolbarSurfaceEntityPayload")?.let { toolbars[it.optString("key")] = it }
+        }
+        walk(response) { node ->
+            val model = node.optJSONObject("commentViewModel") ?: return@walk
+            val id = model.optString("commentId").takeIf { it.isNotEmpty() } ?: return@walk
+            walk(toolbars[model.optString("toolbarSurfaceKey")]) { inner ->
+                val panel = inner.optJSONObject("showEngagementPanelEndpoint")
+                if (panel?.optJSONObject("identifier")?.optString("tag") == CommentReport.PANEL) {
+                    panel.optJSONObject("globalConfiguration")?.optString("params")
+                        ?.takeIf { it.isNotEmpty() }?.let { reportParams[id] = it }
+                }
+            }
+        }
+    }
+
     /** The params of the "Add a comment" box: present when the page was fetched signed in. */
     fun createParams(page: JSONObject): String? {
         var found: String? = null
@@ -52,6 +74,7 @@ internal object PostCommentsParser {
     }
 
     fun parse(response: JSONObject): CommentGroup {
+        readReportParams(response)
         val payloads = HashMap<String, JSONObject>()
         val toolbars = HashMap<String, JSONObject>()
         val mutations = response.optJSONObject("frameworkUpdates")?.optJSONObject("entityBatchUpdate")
@@ -110,7 +133,7 @@ internal object PostCommentsParser {
         return endpoint?.optJSONObject("continuationCommand")?.optString("token")?.takeIf { it.isNotEmpty() }
     }
 
-    private fun walk(node: Any?, visit: (JSONObject) -> Unit) {
+    fun walk(node: Any?, visit: (JSONObject) -> Unit) {
         when (node) {
             is JSONObject -> {
                 visit(node)

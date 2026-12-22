@@ -26,6 +26,7 @@ internal data class CommentRenderer(
     val contentText: TextItem?,
     val detailViewEndpoint: NavigationEndpointItem?,
     val isLiked: Boolean?,
+    val voteStatus: String?, // MEETUBE(comment-dislike): LIKE, DISLIKE or INDIFFERENT
     val voteCount: TextItem?,
     val repliesCount: TextItem?,
     val actionButtons: ActionButtonsWrapper?,

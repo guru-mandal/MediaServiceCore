@@ -35,6 +35,12 @@ class CommentImageTest {
     }
 
     @Test
+    fun aDislikedCommentSaysSo() {
+        assertEquals(true, comment(""", "isLiked": false, "voteStatus": "DISLIKE"""").isDisliked)
+        assertEquals(false, comment(""", "isLiked": false, "voteStatus": "INDIFFERENT"""").isDisliked)
+    }
+
+    @Test
     fun aTextCommentHasNone() {
         val item = comment("")
 

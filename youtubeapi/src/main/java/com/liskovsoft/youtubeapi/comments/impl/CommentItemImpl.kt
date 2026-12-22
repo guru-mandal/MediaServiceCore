@@ -8,6 +8,7 @@ import com.liskovsoft.youtubeapi.comments.gen.getContinuationLabel
 import com.liskovsoft.youtubeapi.comments.gen.getImageAspectRatio
 import com.liskovsoft.youtubeapi.comments.gen.getImageUrl
 import com.liskovsoft.youtubeapi.comments.gen.getPinnedLabel
+import com.liskovsoft.youtubeapi.comments.gen.isDisliked
 import com.liskovsoft.youtubeapi.common.models.gen.TextItem
 import com.liskovsoft.youtubeapi.common.models.gen.getOptimalResThumbnailUrl
 import com.liskovsoft.youtubeapi.common.models.gen.getText
@@ -54,6 +55,8 @@ internal data class CommentItemImpl(val commentItemWrapper: CommentItemWrapper):
     override fun getNestedCommentsKey(): String? = nestedCommentKeyItem
 
     override fun isLiked(): Boolean = isLikedItem
+
+    override fun isDisliked(): Boolean = commentRenderer?.isDisliked() ?: false
 
     override fun getLikeCount(): String? = likeCountItem
 

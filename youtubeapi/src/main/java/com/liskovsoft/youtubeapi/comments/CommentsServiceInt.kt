@@ -5,7 +5,9 @@ import com.liskovsoft.mediaserviceinterfaces.data.CommentItem
 import com.liskovsoft.youtubeapi.comments.gen.getDislikeParams
 import com.liskovsoft.youtubeapi.comments.gen.getLikeParams
 import com.liskovsoft.youtubeapi.comments.gen.getActiveCommentItem
+import com.liskovsoft.youtubeapi.comments.gen.getUnDislikeParams
 import com.liskovsoft.youtubeapi.comments.gen.getUnLikeParams
+import com.liskovsoft.youtubeapi.comments.gen.isDisliked
 import com.liskovsoft.youtubeapi.comments.impl.CommentGroupImpl
 import com.liskovsoft.googlecommon.common.helpers.RetrofitHelper
 
@@ -26,8 +28,9 @@ internal object CommentsServiceInt {
 
     fun toggleDislike(key: String) {
         val commentsResult = getCommentsResult(key)
-        val likeParam = commentsResult?.getActiveCommentItem()?.getDislikeParams()
-        likeParam?.let { getActionResult(it) }
+        val activeCommentItem = commentsResult?.getActiveCommentItem()
+        val dislikeParam = activeCommentItem?.let { if (it.isDisliked()) it.getUnDislikeParams() else it.getDislikeParams() }
+        dislikeParam?.let { getActionResult(it) }
     }
 
     // NEWTUBE(write-comments): each returns YouTube's answer or throws with its reason.

@@ -100,7 +100,7 @@ private const val CONTINUATION_HEADER = "RELOAD_CONTINUATION_SLOT_HEADER" // cha
 internal fun ContinuationResult.getItems(): List<ItemWrapper?>? = getContinuations()?.flatMap { it?.getItems() ?: listOfNotNull(it?.getItem()) }
 internal fun ContinuationResult.getContinuationToken(): String? =
     getContinuations()?.firstNotNullOfOrNull { it?.getContinuationToken() }
-    ?: getContinuations()?.lastOrNull()?.getContinuationToken()
+    ?: getContinuations()?.lastOrNull()?.continuationItemViewModel?.getContinuationToken()
 internal fun ContinuationResult.getSections(): List<RichSectionRenderer?>? = getContinuations()?.mapNotNull { it?.richSectionRenderer }
 private fun ContinuationResult.getContinuations() = onResponseReceivedActions?.firstNotNullOfOrNull {
         it?.appendContinuationItemsAction?.continuationItems
@@ -195,6 +195,7 @@ internal fun ChipItemWrapper.getFeedbackToken() = listItemViewModel?.getFeedback
 
 internal fun SectionWrapper.getItem() = richItemRenderer?.content ?: playlistVideoRenderer?.let { ItemWrapper(playlistVideoRenderer = it) }
     ?: gridPlaylistRenderer?.let { ItemWrapper(gridPlaylistRenderer = it) } ?: gridVideoRenderer?.let { ItemWrapper(gridVideoRenderer = it) }
+    ?: lockupViewModel?.let { ItemWrapper(lockupViewModel = it) }
 
 internal fun SectionWrapper.getItems() = itemSectionRenderer?.getItems() ?: richSectionRenderer?.getItems() ?: gridRenderer?.items
 internal fun SectionWrapper.getTitle() = itemSectionRenderer?.getTitle() ?: richSectionRenderer?.getTitle()
@@ -203,6 +204,8 @@ internal fun SectionWrapper.getContinuationToken() = continuationItemRenderer?.g
 /////
 
 internal fun ContinuationItemRenderer.getContinuationToken() = continuationEndpoint?.continuationCommand?.token
+// Not read by SectionWrapper: the one YouTube puts beside a playlist's section answers with a 400.
+internal fun ContinuationItemViewModel.getContinuationToken() = continuationCommand?.innertubeCommand?.continuationCommand?.token
 
 /////
 
@@ -334,6 +337,7 @@ internal fun Shelf.getItems(): List<ItemWrapper?>? = shelfRenderer?.getItemWrapp
 internal fun Shelf.getContinuationToken(): String? = shelfRenderer?.getContinuationToken()
     ?: (gridRenderer ?: shelfRenderer?.content?.gridRenderer)?.getContinuationToken()
     ?: playlistVideoListRenderer?.getContinuationToken()
+    ?: continuationItemViewModel?.getContinuationToken()
 internal fun Shelf.containsShorts(): Boolean = shelfRenderer?.containsShorts() == true
 
 ////////////

@@ -394,7 +394,8 @@ internal open class BrowseService2 {
         }?.takeIf { !it.isEmpty }?.let { return it }
 
         val webResult = mBrowseApi.getBrowseResult(BrowseApiHelper.getChannelQuery(AppClient.WEB, browseId))
-        return RetrofitHelper.get(webResult)?.let {
+        // No auth: WEB refuses the TV sign-in token with a 400
+        return RetrofitHelper.get(webResult, false)?.let {
             BrowseMediaGroup(it, options).apply { if (title.isNullOrEmpty()) title = playlistTitle }
         }?.takeIf { !it.isEmpty }
     }

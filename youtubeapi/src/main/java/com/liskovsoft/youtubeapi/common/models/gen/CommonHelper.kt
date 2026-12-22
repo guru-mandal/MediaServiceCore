@@ -275,10 +275,12 @@ internal const val LOCKUP_BADGE_STYLE_LIVE = "THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE
 internal fun LockupItem.getTitle() = metadata?.lockupMetadataViewModel?.title?.getText()
 internal fun LockupItem.getSubTitle() = YouTubeHelper.createInfo(
     *metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel?.metadataRows?.mapNotNull {
-        (it?.metadataParts?.mapNotNull { it?.text?.getText() } ?: emptyList()) +
+        (it?.metadataParts?.mapNotNull { it?.text?.takeIf { !it.isPlaylistLink() }?.getText() } ?: emptyList()) +
                 // Only Members only: a "New" badge too made "Author • 19M • 5d ago • New", read as authored by "19M".
                 (it?.badges?.mapNotNull { it?.badgeViewModel?.takeIf { it.badgeStyle == "BADGE_MEMBERS_ONLY" }?.badgeText } ?: emptyList()) }?.flatten()?.toTypedArray() ?: emptyArray<String>()
 )
+// MEETUBE(#695): a playlist card's "View full playlist", which was taken for the owner's name
+internal fun TextItem.isPlaylistLink() = commandRuns?.any { it?.onTap?.innertubeCommand?.getBrowseId()?.startsWith("VL") == true } == true
 internal fun LockupItem.getVideoId() = rendererContext?.getVideoId()
 internal fun LockupItem.getPlaylistId() = rendererContext?.getPlaylistId()
 internal fun LockupItem.getThumbnails() = getThumbnailView()?.image

@@ -174,8 +174,12 @@ internal data class TextItem(
     val runs: List<Run?>?,
     val simpleText: String?,
     val content: String?,
-    val accessibility: AccessibilityItem?
+    val accessibility: AccessibilityItem?,
+    val commandRuns: List<CommandRun?>? = null // the links in content
 ) {
+    data class CommandRun(
+        val onTap: OnTap?
+    )
     data class Run(
         val text: String?,
         val emoji: LiveChatEmoji?,

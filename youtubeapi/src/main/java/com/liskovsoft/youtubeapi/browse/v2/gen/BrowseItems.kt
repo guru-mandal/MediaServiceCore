@@ -9,6 +9,8 @@ internal data class SectionWrapper(
     val richItemRenderer: RichItemRenderer?,
     val richSectionRenderer: RichSectionRenderer?,
     val continuationItemRenderer: ContinuationItemRenderer?,
+    val continuationItemViewModel: ContinuationItemViewModel?, // MEETUBE(#695): a playlist's next pages
+    val lockupViewModel: LockupItem?, // MEETUBE(#695): their videos
     val gridVideoRenderer: VideoItem?, // Topic channel e.g. 'tanki - topic'
     val playlistVideoRenderer: VideoItem?, // ChannelPlaylist
     val gridPlaylistRenderer: PlaylistItem?, // ChannelPlaylist continuation
@@ -135,6 +137,15 @@ internal data class ContinuationItemRenderer(
     val continuationEndpoint: NavigationEndpoint?
 )
 
+// MEETUBE(#695): what a WEB playlist page carries instead of continuationItemRenderer
+internal data class ContinuationItemViewModel(
+    val continuationCommand: Command?
+) {
+    data class Command(
+        val innertubeCommand: NavigationEndpoint?
+    )
+}
+
 internal data class ContinuationCommand(
     val token: String?
 )
@@ -226,6 +237,7 @@ internal data class Shelf(
     val gridRenderer: GridRenderer?,
     val videoRenderer: VideoItem?,
     val playlistRenderer: PlaylistItem?,
+    val continuationItemViewModel: ContinuationItemViewModel?, // MEETUBE(#695): last in the list, the next page
     val lockupViewModel: LockupItem? // MEETUBE(hyped): a WEB playlist page's videos, bare in the section
 )
 

@@ -63,8 +63,11 @@ internal open class BrowseService2 {
         // (5 serial /browse, ~2.75 s before first paint on a fresh install). See AnonymousHome.
         AnonymousHome.watchAccountChanges()
 
-        getHomeWeb()?.let { return it }
+        return getHomeWeb() ?: getHomeTV()
+    }
 
+    /** The TV Home, also while the grid shows the web one: its Shorts rows are the account's picks. */
+    fun getHomeTV(): Pair<List<MediaGroup?>?, String?>? {
         return AnonymousHome.resolve(
             { getBrowseRowsTV(BrowseApiHelper::getHomeQuery, MediaGroup.TYPE_HOME) },
             listOf(BrowseApiHelper::getMusicQuery, BrowseApiHelper::getGamingQuery,

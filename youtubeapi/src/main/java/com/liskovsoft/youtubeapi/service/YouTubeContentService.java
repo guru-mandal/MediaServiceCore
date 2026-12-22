@@ -457,22 +457,22 @@ class YouTubeContentService implements ContentService {
             return true;
         }
         String key = sHomeNextKey;
-        if (getBrowseService2().isWebHomeKey(key)) {
-            // MEETUBE(#609 log): web Home has one Shorts shelf, on its first page, with nothing behind it.
-            // Its later pages bring no shelves and a fresh web Home the same one: 16 fetches found nothing.
-            return false;
-        }
+        // MEETUBE(#609 log): web Home has one Shorts shelf, on its first page, with nothing behind it, and a
+        // Home resumed from a saved page (#656) has none at all. The rows come from the TV Home then; with
+        // no picks the Shorts tab was only the subscriptions'.
+        boolean webHome = getBrowseService2().isWebHomeKey(key);
         int before = sHomeShorts.size();
         kotlin.Pair<List<MediaGroup>, String> page;
-        if (key != null && sHomePagesWalked < HOME_SHORTS_MAX_PAGES) {
+        if (!webHome && key != null && sHomePagesWalked < HOME_SHORTS_MAX_PAGES) {
             page = getBrowseService2().continueSectionList(key, MediaGroup.TYPE_HOME);
             sHomePagesWalked++;
             if (page != null && sHomeRounds == 1) {
                 sHomePages.put(key, page); // only the launch's chain is the one Home walks
             }
-        } else if (sHomeRounds < HOME_SHORTS_ROUNDS && sHomeRoundAdded > 0) {
-            // This Home is spent; signed in, every fetch of Home is a fresh mix with new Shorts rows.
-            page = getBrowseService2().getHome();
+        } else if (webHome || sHomeRounds == 0 || (sHomeRounds < HOME_SHORTS_ROUNDS && sHomeRoundAdded > 0)) {
+            // This Home is spent, or Shorts opened before any Home (round 0); signed in, every fetch of
+            // the TV Home is a fresh mix with new Shorts rows.
+            page = getBrowseService2().getHomeTV();
             sHomeRounds++;
             sHomeRoundAdded = 0;
             sHomePagesWalked = 1;

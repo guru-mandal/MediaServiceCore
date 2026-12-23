@@ -19,6 +19,8 @@ public final class CommunityPost {
     public final boolean liked;
     public final String likeAction;
     public final String unlikeAction;
+    /** About when it was posted ("5 days ago" counted back); 0 on a channel's own posts page. */
+    public long publishedMs;
 
     public CommunityPost(String id, String author, String authorChannelId, String avatarUrl,
                          String timeText, List<TextRun> text, String likeCountText,

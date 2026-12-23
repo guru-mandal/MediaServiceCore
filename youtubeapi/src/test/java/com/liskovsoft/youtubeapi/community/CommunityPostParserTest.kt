@@ -27,6 +27,17 @@ class CommunityPostParserTest {
     private fun thread(post: JSONObject): JSONObject = JSONObject().put("backstagePostThreadRenderer",
         JSONObject().put("post", JSONObject().put("backstagePostRenderer", post)))
 
+    @Test fun latestKeepsTheLastMonthAndDatesIt() {
+        fun post(id: String, time: String) = CommunityPostParser.parse(page(thread(JSONObject().put("postId", id)
+            .put("publishedTimeText", JSONObject().put("simpleText", time))))).posts[0]
+        val day = 24 * 60 * 60_000L
+        val now = 1000 * day
+        val latest = CommunityPostParser.latest(listOf(post("a", "1 hour ago"), post("b", "5 days ago (edited)"),
+            post("c", "2 months ago"), post("d", "someday")), now)
+        assertEquals(listOf("a", "b"), latest.map { it.id })
+        assertEquals(now - 5 * day, latest[1].publishedMs)
+    }
+
     @Test fun parsesRealImageMultiImageAndVideoPosts() {
         val page = CommunityPostParser.parse(fixture())
         assertEquals(3, page.posts.size)

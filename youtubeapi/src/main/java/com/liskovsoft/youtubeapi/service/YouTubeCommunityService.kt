@@ -18,6 +18,8 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.IOException
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 internal object YouTubeCommunityService : CommunityService {
@@ -46,6 +48,28 @@ internal object YouTubeCommunityService : CommunityService {
         RxHelper.fromCallable {
             CommunityPostParser.parse(post("browse", BrowseApiHelper.getContinuationQuery(AppClient.WEB, continuation)))
         }
+
+    /**
+     * Anonymous and in English: "5 days ago" is the only date a post carries, and it has to be read
+     * to place the posts among the videos. A channel that fails is left out.
+     */
+    override fun getLatestPostsObserve(channelIds: List<String>): Observable<CommunityPostPage> = RxHelper.fromCallable {
+        val pool = Executors.newFixedThreadPool(6)
+        try {
+            val now = System.currentTimeMillis()
+            val pages = channelIds.map { id ->
+                pool.submit(Callable {
+                    val query = JSONObject(BrowseApiHelper.getChannelCommunityQuery(AppClient.WEB, id))
+                    query.getJSONObject("context").getJSONObject("client").put("hl", "en")
+                    CommunityPostParser.latest(CommunityPostParser.parse(postAnonymous("browse", query.toString())).posts, now)
+                })
+            }.map { runCatching { it.get() } }
+            if (pages.isNotEmpty() && pages.all { it.isFailure }) throw IOException("Could not load posts")
+            CommunityPostPage(pages.flatMap { it.getOrDefault(emptyList()) }.sortedByDescending { it.publishedMs }, null)
+        } finally {
+            pool.shutdownNow()
+        }
+    }
 
     override fun postActionObserve(action: String): Observable<Void> = RxHelper.fromRunnable {
         WebSession.post("comment/perform_comment_action", JSONObject().put("actions", org.json.JSONArray().put(action)))

@@ -7,6 +7,20 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal object CommunityPostParser {
+    private const val DAY_MS = 24 * 60 * 60_000L
+    private const val LATEST_PER_CHANNEL = 3
+    private val AGE = Regex("(\\d+) (second|minute|hour|day|week|month|year)")
+    private val UNIT_MS = mapOf("second" to 1000L, "minute" to 60_000L, "hour" to 60 * 60_000L, "day" to DAY_MS,
+        "week" to 7 * DAY_MS, "month" to 30 * DAY_MS, "year" to 365 * DAY_MS)
+
+    /** A channel's posts from the last month, dated from their English "5 days ago (edited)". */
+    fun latest(posts: List<CommunityPost>, now: Long): List<CommunityPost> = posts.filter { post ->
+        val (count, unit) = AGE.find(post.timeText.orEmpty())?.destructured ?: return@filter false
+        val age = count.toLong() * UNIT_MS.getValue(unit)
+        post.publishedMs = now - age
+        age <= 30 * DAY_MS
+    }.take(LATEST_PER_CHANNEL)
+
     fun parse(response: JSONObject): CommunityPostPage {
         require(!response.has("error")) { "YouTube could not load posts" }
         val posts = linkedMapOf<String, CommunityPost>()

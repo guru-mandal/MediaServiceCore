@@ -1,6 +1,7 @@
 package com.liskovsoft.youtubeapi.search
 
 import com.liskovsoft.sharedutils.helpers.Helpers
+import com.liskovsoft.youtubeapi.app.Incognito
 import com.liskovsoft.youtubeapi.service.internal.MediaServicePrefs
 
 internal object SearchTagStorage: MediaServicePrefs.ProfileChangeListener {
@@ -18,7 +19,7 @@ internal object SearchTagStorage: MediaServicePrefs.ProfileChangeListener {
 
     @JvmStatic
     fun saveTag(tag: String?) {
-        if (tag == null)
+        if (tag == null || Incognito.sOn)
             return
 
         _tags.add(tag)

@@ -191,7 +191,9 @@ internal object RetrofitOkHttpHelper {
                 // Request identity can change in earlier interceptors. A cookie credential
                 // (WebSession) owns its call; every other request keeps its old behaviour.
                 val listedSkip = authSkipList.remove(request)
-                val doSkipAuth = listedSkip || headers["Authorization"]?.startsWith("SAPISIDHASH") == true
+                val doSkipAuth = listedSkip || headers["Authorization"]?.startsWith("SAPISIDHASH") == true ||
+                        // Incognito: a search sent as the account lands in its search history.
+                        (com.liskovsoft.youtubeapi.app.Incognito.sOn && request.url.encodedPath.startsWith("/youtubei/v1/search"))
                 val isPlayer = isPlayerEndpoint(request)
 
                 // Empty Home fix (anonymous user) and improve Recommendations for everyone

@@ -8,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * MEETUBE(issue #190): a GIF comment has an empty contentText and its GIF in imageAttachmentViewModel.
+ * ORVITUBE(issue #190): a GIF comment has an empty contentText and its GIF in imageAttachmentViewModel.
  * Shape trimmed from a real TVHTML5 comments reply (dQw4w9WgXcQ, 2026-11-04).
  */
 class CommentImageTest {

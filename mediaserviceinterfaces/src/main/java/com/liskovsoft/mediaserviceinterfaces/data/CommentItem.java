@@ -18,7 +18,7 @@ public interface CommentItem {
     @Nullable
     String getNestedCommentsKey();
     boolean isLiked();
-    /** MEETUBE(comment-dislike) */
+    /** ORVITUBE(comment-dislike) */
     default boolean isDisliked() {
         return false;
     }
@@ -43,7 +43,7 @@ public interface CommentItem {
         return null;
     }
 
-    /** MEETUBE(issue #190): the GIF posted in the comment (an animated webp), or null. */
+    /** ORVITUBE(issue #190): the GIF posted in the comment (an animated webp), or null. */
     @Nullable
     default String getImageUrl() {
         return null;

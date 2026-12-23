@@ -57,7 +57,7 @@ internal open class BrowseService2 {
         // fall back to the TV topic feeds that serve shelves without any history (same feeds as
         // the Explore sections). FEtrending itself is RETIRED - 400 on every client since
         // YouTube killed the Trending page.
-        // MEETUBE: signed in too. An account with watch history off gets the same empty Home
+        // ORVITUBE: signed in too. An account with watch history off gets the same empty Home
         // (YouTube's own app shows nothing either); the topic feeds fill it like a new visitor's.
         // NEWTUBE(home-parallel): the topic feeds used to run one after another behind the probe
         // (5 serial /browse, ~2.75 s before first paint on a fresh install). See AnonymousHome.
@@ -75,7 +75,7 @@ internal open class BrowseService2 {
     }
 
     /**
-     * MEETUBE(hyped): FEtrending is gone; the Trending section now shows YouTube's Charts, the hype
+     * ORVITUBE(hyped): FEtrending is gone; the Trending section now shows YouTube's Charts, the hype
      * leaderboard (FEhype_leaderboard): one shelf per category (Top 100, Gaming, Sports, Music...),
      * served signed out too. The first section is a promo carousel without a title, skipped.
      */
@@ -152,7 +152,7 @@ internal open class BrowseService2 {
             SubscribedChannelAvatars.put(it.getTabs(), avatarsGeneration)
 
             // Prepare to move LIVE items to the top. Multiple results should be combined first.
-            // MEETUBE(issue #328): the feed's items are its 3-wide rows only, so the Shorts shelf never
+            // ORVITUBE(issue #328): the feed's items are its 3-wide rows only, so the Shorts shelf never
             // reached the phone's Shorts pill. Its Shorts follow the first page's videos.
             val shorts = if (options.removeShorts) null else it.getShortItems()
             val items = if (shorts.isNullOrEmpty()) it.getItems() else (it.getItems() ?: emptyList()) + shorts
@@ -238,7 +238,7 @@ internal open class BrowseService2 {
         return getShortsWeb()
     }
 
-    /** MEETUBE(issue #359): the reel sequence web plays after [videoId]; the shorts like it, not the seedless mix. */
+    /** ORVITUBE(issue #359): the reel sequence web plays after [videoId]; the shorts like it, not the seedless mix. */
     fun getShortsAfter(videoId: String): MediaGroup? {
         return continueShortsWeb(BrowseApiHelper.getReelSequenceParams(videoId))
     }
@@ -248,7 +248,7 @@ internal open class BrowseService2 {
 
         return RetrofitHelper.get(firstResult, auth) ?.let { firstItem ->
             val result = continueShortsWeb(firstItem.getContinuationToken(), auth)
-            if (!firstItem.isAdUpload()) // MEETUBE(no ads)
+            if (!firstItem.isAdUpload()) // ORVITUBE(no ads)
                 result?.mediaItems?.add(0, ShortsMediaItem(null, firstItem))
 
             if (auth)
@@ -287,7 +287,7 @@ internal open class BrowseService2 {
         return getBrowseGridTV(BrowseApiHelper::getMyHistoryQuery, MediaGroup.TYPE_HISTORY)
     }
 
-    /** MEETUBE(history search): the TV History grid, searched for [query] (the TV client takes "query" on FEhistory). */
+    /** ORVITUBE(history search): the TV History grid, searched for [query] (the TV client takes "query" on FEhistory). */
     fun getHistory(query: String?): MediaGroup? {
         return getBrowseGridTV({ BrowseApiHelper.getMyHistoryQuery(it, query) }, MediaGroup.TYPE_HISTORY)
     }
@@ -357,7 +357,7 @@ internal open class BrowseService2 {
                     val details = mBrowseApi?.getReelResult(BrowseApiHelper.getReelDetailsQuery(AppClient.WEB, it.videoId, it.params))
 
                     RetrofitHelper.get(details, auth)?.let {
-                            info -> if (!info.isAdUpload()) result.add(ShortsMediaItem(it, info)) // MEETUBE(no ads)
+                            info -> if (!info.isAdUpload()) result.add(ShortsMediaItem(it, info)) // ORVITUBE(no ads)
                     }
                 }
             }
@@ -467,7 +467,7 @@ internal open class BrowseService2 {
     }
 
     /**
-     * Latest, Popular, Oldest, of the Videos tab or, MEETUBE(shorts sort), the Shorts tab
+     * Latest, Popular, Oldest, of the Videos tab or, ORVITUBE(shorts sort), the Shorts tab
      */
     private fun getChannelSortingOptionsWeb(channelId: String?, auth: Boolean = false, shorts: Boolean = false): List<MediaGroup?>? {
         if (channelId == null) {
@@ -490,7 +490,7 @@ internal open class BrowseService2 {
         if (BrowseServiceGates.youTubeChannelTabs) {
             getChannelWeb(channelId, tabsOnly = true)?.let { return Pair(it, null) }
         }
-        // MEETUBE(members only): the TV client leaves members-only uploads out of a channel's Videos; WEB lists
+        // ORVITUBE(members only): the TV client leaves members-only uploads out of a channel's Videos; WEB lists
         // them (marked Members only), so its first page is asked for alongside and stands in for that row.
         return runBlocking {
             val tv = async(Dispatchers.IO) { getChannelTV(channelId, null) }
@@ -519,7 +519,7 @@ internal open class BrowseService2 {
     }
 
     /**
-     * @param tabsOnly MEETUBE(meetube#470): YouTube's tabs in YouTube's order, without the Home tab's shelves
+     * @param tabsOnly ORVITUBE(orvitube#470): YouTube's tabs in YouTube's order, without the Home tab's shelves
      */
     private fun getChannelWeb(channelId: String?, auth: Boolean = false, tabsOnly: Boolean = false): List<MediaGroup?>? {
         if (channelId == null) {
@@ -537,7 +537,7 @@ internal open class BrowseService2 {
 
         var shortTab: MediaGroup? = null
 
-        // Skip Home (repeats Videos). MEETUBE: by its id, not its place: a channel with only Shorts has no Home.
+        // Skip Home (repeats Videos). ORVITUBE: by its id, not its place: a channel with only Shorts has no Home.
         homeResult?.let { it.getTabs()?.filterNot { tab -> tab?.isHomeTab() == true }?.forEach {
             if (!tabsOnly && it?.title?.contains("Shorts") == true) { // move Shorts tab lower
                 shortTab = TabMediaGroup(it, channelOptions)
@@ -622,7 +622,7 @@ internal open class BrowseService2 {
     }
 
     /**
-     * MEETUBE(web-home): signed in, Home is the account's web feed (FEwhat_to_watch), the one the
+     * ORVITUBE(web-home): signed in, Home is the account's web feed (FEwhat_to_watch), the one the
      * YouTube app ranks, instead of the TV Home's few fixed shelves, which came back much the same
      * on every load. It goes through the web sign-in: InnerTube refuses the TV token on WEB
      * (AppClient). Its pages go on as a section list, keyed [WEB_HOME_KEY], so the paced Home walk
@@ -687,7 +687,7 @@ internal open class BrowseService2 {
     }
 
     /**
-     * MEETUBE(web-home): YouTube's own chips over the account's web Home (topics, Mixes, Podcasts,
+     * ORVITUBE(web-home): YouTube's own chips over the account's web Home (topics, Mixes, Podcasts,
      * "New to you"...), from the last Home load, or a load of its own before any. Each is an empty
      * group whose key opens that chip's feed; [continueGroup] pages it through the web sign-in.
      */
@@ -777,7 +777,7 @@ internal open class BrowseService2 {
     private var mWatchingAccounts = false
 
     /**
-     * MEETUBE(issue #678): the web Home's chips, spare page and next page are the account's own. A
+     * ORVITUBE(issue #678): the web Home's chips, spare page and next page are the account's own. A
      * switch drops them, or the next account's Home went on from the last one's feed. Not under
      * [mHomeWebLock]: a Home fetch holds it, and this runs on the switch.
      */
@@ -1158,7 +1158,7 @@ internal object AnonymousHome : SignInService.OnAccountChange {
 }
 
 /**
- * MEETUBE(members only): which of the TV channel's rows ([rows], their video ids) is its Videos row, to be replaced
+ * ORVITUBE(members only): which of the TV channel's rows ([rows], their video ids) is its Videos row, to be replaced
  * by WEB's page ([web]), or -1: the row sharing the most ids with WEB's (at least half its own), and only when WEB
  * has an upload within that row's span that the row lacks.
  */

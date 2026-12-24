@@ -55,9 +55,20 @@ object CommentReport {
 
     /** What a link to one comment (&lc=) asks the watch page for: field 15, the comment's id. */
     internal fun linkParams(commentId: String): String {
-        val id = commentId.toByteArray()
-        require(id.size < 128) // one length byte
-        return Base64.encodeToString(byteArrayOf(0x7a, id.size.toByte()) + id, Base64.URL_SAFE or Base64.NO_WRAP)
+        val id = commentId.toByteArray(Charsets.UTF_8)
+        if (id.isEmpty()) throw IOException("Empty comment id")
+        val len = ArrayList<Byte>(2)
+        var n = id.size
+        while (n >= 0x80) {
+            len.add(((n and 0x7f) or 0x80).toByte())
+            n = n ushr 7
+        }
+        len.add(n.toByte())
+        val bytes = ByteArray(1 + len.size + id.size)
+        bytes[0] = 0x7a
+        for (i in len.indices) bytes[1 + i] = len[i]
+        System.arraycopy(id, 0, bytes, 1 + len.size, id.size)
+        return Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP)
     }
 
     internal fun parseForm(panel: JSONObject): Form {

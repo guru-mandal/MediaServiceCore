@@ -281,6 +281,14 @@ internal fun LockupItem.getSubTitle() = YouTubeHelper.createInfo(
 )
 // MEETUBE(#695): a playlist card's "View full playlist", which was taken for the owner's name
 internal fun TextItem.isPlaylistLink() = commandRuns?.any { it?.onTap?.innertubeCommand?.getBrowseId()?.startsWith("VL") == true } == true
+/** The channel's name and avatar, as the web Home's cards carry them; null for a collab (a stack of avatars). */
+internal fun LockupItem.getAuthorAvatar(): Pair<String, String>? {
+    val model = metadata?.lockupMetadataViewModel ?: return null
+    val url = model.image?.decoratedAvatarViewModel?.avatar?.avatarViewModel?.image?.getOptimalResThumbnailUrl() ?: return null
+    val name = model.metadata?.contentMetadataViewModel?.metadataRows?.firstOrNull()?.metadataParts?.firstOrNull()?.text?.getText()
+        ?: return null
+    return Pair(name, url)
+}
 internal fun LockupItem.getVideoId() = rendererContext?.getVideoId()
 internal fun LockupItem.getPlaylistId() = rendererContext?.getPlaylistId()
 internal fun LockupItem.getThumbnails() = getThumbnailView()?.image

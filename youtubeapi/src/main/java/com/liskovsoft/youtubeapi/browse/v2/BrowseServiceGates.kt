@@ -70,6 +70,15 @@ object BrowseServiceGates {
     @Volatile
     var webHomeResume: String? = null
 
+    fun interface AvatarSink {
+        fun onAvatar(channelId: String?, name: String, url: String)
+    }
+
+    /** MEETUBE: gets the channel avatars web Home's cards come with, on a worker thread: no lookup per channel. */
+    @JvmStatic
+    @Volatile
+    var avatarSink: AvatarSink? = null
+
     fun interface SectionListPacer {
         /**
          * Blocks the walking thread until page [nextPage] (2 = the first continuation) of a

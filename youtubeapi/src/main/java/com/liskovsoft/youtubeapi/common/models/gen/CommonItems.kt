@@ -539,8 +539,14 @@ internal data class LockupItem(
         data class LockupMetadataViewModel(
             val title: TextItem?, // title
             val metadata: NestedMetadataItem?, // subtitle, channelId
-            val menuButton: MenuButton?
+            val menuButton: MenuButton?,
+            val image: AvatarImage? = null // the channel's avatar
         ) {
+            data class AvatarImage(val decoratedAvatarViewModel: DecoratedAvatarViewModel?) {
+                data class DecoratedAvatarViewModel(val avatar: Avatar?)
+                data class Avatar(val avatarViewModel: AvatarViewModel?)
+                data class AvatarViewModel(val image: ThumbnailItem?)
+            }
             data class NestedMetadataItem(
                 val contentMetadataViewModel: ContentMetadataViewModel?
             ) {

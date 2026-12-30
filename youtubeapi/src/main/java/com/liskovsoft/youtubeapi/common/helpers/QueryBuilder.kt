@@ -2,6 +2,7 @@ package com.liskovsoft.youtubeapi.common.helpers
 
 import com.liskovsoft.sharedutils.helpers.Helpers
 import com.liskovsoft.youtubeapi.app.AppService
+import com.liskovsoft.youtubeapi.app.ProfileScope
 import com.liskovsoft.googlecommon.common.locale.LocaleManager
 import com.liskovsoft.youtubeapi.innertube.ytcfg.YtCfgService
 import com.liskovsoft.youtubeapi.videoinfo.V2.sources.PlayerSource
@@ -227,7 +228,7 @@ internal class QueryBuilder(private val client: AppClient) {
     private fun createUserChunk(): String {
         return """
            "user":{
-                "enableSafetyMode": false,
+                "enableSafetyMode": ${ProfileScope.sRestricted},
                 "lockedSafetyMode":false
            }, 
         """

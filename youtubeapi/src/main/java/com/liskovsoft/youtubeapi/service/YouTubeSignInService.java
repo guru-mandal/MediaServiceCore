@@ -247,6 +247,11 @@ public class YouTubeSignInService implements SignInService {
         mAccountManager.selectAccount(account);
     }
 
+    /** ORVITUBE(profiles): see {@link YouTubeAccountManager#selectForNextStart}. */
+    public void selectForNextStart(@Nullable Account account) {
+        mAccountManager.selectForNextStart(account);
+    }
+
     @Override
     public synchronized void removeAccount(Account account) {
         mAccountManager.removeAccount(account);

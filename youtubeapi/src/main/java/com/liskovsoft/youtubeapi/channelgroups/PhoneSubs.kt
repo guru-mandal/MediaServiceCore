@@ -14,6 +14,16 @@ object PhoneSubs {
     @Volatile
     var listener: Runnable? = null
 
+    /** ORVITUBE(profiles): like [listener], for the whole life of the app. */
+    @JvmField
+    @Volatile
+    var watcher: Runnable? = null
+
+    /** ORVITUBE(profiles): the account subscribed to this channel id (true) or left it. */
+    @JvmField
+    @Volatile
+    var accountWatcher: java.util.function.BiConsumer<String, Boolean>? = null
+
     @JvmStatic
     fun contains(channelId: String?): Boolean =
         channelId != null && ChannelGroupServiceImpl.getPhoneChannelGroup().contains(channelId)
@@ -36,6 +46,7 @@ object PhoneSubs {
     fun getFeed(): MediaGroup? = getIds().let { if (it.isEmpty()) null else RssService.getFeed(*it) }
 
     internal fun onChanged() {
+        watcher?.run() // first: the listener reloads lists by it
         listener?.run()
     }
 }

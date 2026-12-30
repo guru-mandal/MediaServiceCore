@@ -5,6 +5,7 @@ import com.liskovsoft.mediaserviceinterfaces.SignInService.OnAccountChange
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account
 import com.liskovsoft.sharedutils.misc.WeakHashSet
 import com.liskovsoft.sharedutils.prefs.SharedPreferencesBase
+import com.liskovsoft.youtubeapi.app.ProfileScope
 import com.liskovsoft.youtubeapi.app.AppService
 import com.liskovsoft.youtubeapi.service.YouTubeSignInService
 
@@ -36,7 +37,7 @@ internal object MediaServicePrefs: SharedPreferencesBase(AppService.instance().c
     }
 
     private fun setProfileName(account: Account?) {
-        mProfileName = account?.name?.replace(" ", "_") ?: ANONYMOUS_PROFILE_NAME
+        mProfileName = ProfileScope.sKey + (account?.name?.replace(" ", "_") ?: ANONYMOUS_PROFILE_NAME)
     }
 
     fun addListener(listener: ProfileChangeListener) {
@@ -60,11 +61,11 @@ internal object MediaServicePrefs: SharedPreferencesBase(AppService.instance().c
     }
 
     /** MEETUBE(phone subs): no account picked; its data is what "On this phone" keeps. */
-    fun isAnonymous(): Boolean = mProfileName == ANONYMOUS_PROFILE_NAME
+    fun isAnonymous(): Boolean = mProfileName == ProfileScope.sKey + ANONYMOUS_PROFILE_NAME
 
-    fun getAnonymousData(key: String): String? = getData("${ANONYMOUS_PROFILE_NAME}_$key")
+    fun getAnonymousData(key: String): String? = getData("${ProfileScope.sKey}${ANONYMOUS_PROFILE_NAME}_$key")
 
-    fun setAnonymousData(key: String, data: String?) = setData("${ANONYMOUS_PROFILE_NAME}_$key", data)
+    fun setAnonymousData(key: String, data: String?) = setData("${ProfileScope.sKey}${ANONYMOUS_PROFILE_NAME}_$key", data)
 
     private fun getProfileDataKey(dataKey: String) = "${mProfileName}_$dataKey"
 

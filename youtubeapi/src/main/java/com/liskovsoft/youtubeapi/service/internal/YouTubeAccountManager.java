@@ -21,6 +21,7 @@ import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService;
 
 import io.reactivex.rxjava3.core.Observable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -28,6 +29,9 @@ public class YouTubeAccountManager {
     private static final String TAG = YouTubeAccountManager.class.getSimpleName();
     private static YouTubeAccountManager sInstance;
     private boolean mStorageSynced;
+    @Nullable
+    private volatile Account mNextStart;
+    private volatile boolean mHasNextStart;
     private final YouTubeSignInService mSignInService;
     private final WeakHashSet<OnAccountChange> mListeners = new WeakHashSet<>();
     /**
@@ -203,7 +207,34 @@ public class YouTubeAccountManager {
         return null;
     }
 
+    /**
+     * ORVITUBE(profiles): the account the app starts with next; only the saved copy changes. The profile being
+     * left must not see an account change: its feeds and visitor are its own.
+     */
+    public void selectForNextStart(@Nullable Account account) {
+        if (mAccounts.isEmpty()) {
+            return; // none, or not read from disk yet
+        }
+
+        mNextStart = account;
+        mHasNextStart = true;
+        persistAccounts();
+    }
+
     private void persistAccounts() {
+        if (mHasNextStart) { // also for a late storage sync before the restart
+            List<Account> saved = new ArrayList<>();
+            for (Account account : mAccounts) {
+                YouTubeAccount copy = YouTubeAccount.from(account.toString());
+                if (copy != null) {
+                    copy.setSelected(account.equals(mNextStart));
+                    saved.add(copy);
+                }
+            }
+            setAccountManagerData(Helpers.mergeArray(saved.toArray()));
+            return;
+        }
+
         setAccountManagerData(Helpers.mergeArray(mAccounts.toArray()));
     }
 

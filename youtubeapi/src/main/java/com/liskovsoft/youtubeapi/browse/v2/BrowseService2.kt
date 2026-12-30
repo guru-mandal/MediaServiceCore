@@ -1,5 +1,6 @@
 package com.liskovsoft.youtubeapi.browse.v2
 
+import com.liskovsoft.youtubeapi.app.ProfileScope
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem
 import com.liskovsoft.youtubeapi.browse.v2.gen.*
@@ -801,7 +802,7 @@ internal open class BrowseService2 {
      * so Home stayed the signed-in feed. Web Home only goes with a main account. A brand account
      * (page id) gets the TV feed: the web session speaks as its owner, only the TV one as the brand.
      */
-    private fun useWebHome() = BrowseServiceGates.webHome && WebSession.isMainAccount()
+    protected open fun useWebHome() = BrowseServiceGates.webHome && WebSession.isMainAccount() && !ProfileScope.sOwnFeed && !ProfileScope.sRestricted
 
     @Volatile
     private var mHomeChips: List<MediaGroup?>? = null

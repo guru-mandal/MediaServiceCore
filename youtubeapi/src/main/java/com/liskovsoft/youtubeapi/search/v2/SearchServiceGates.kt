@@ -44,6 +44,16 @@ object SearchServiceGates {
     }
 
     /**
+     * The empty field's list: the server's history first, then the searches kept on this phone that
+     * it left out. The server knows nothing of a removed search and keeps sending it (OrviTube #763).
+     */
+    @JvmStatic
+    fun fullHistory(server: List<String>?, history: List<String>, removed: List<String>): List<String> {
+        val hidden = removed.mapTo(HashSet()) { it.lowercase() }
+        return (server.orEmpty() + history).distinctBy { it.lowercase() }.filter { it.lowercase() !in hidden }
+    }
+
+    /**
      * The past searches that match [query]: the query starts the entry or one of its words,
      * case-insensitively. Keeps [history]'s order (most recent first).
      */

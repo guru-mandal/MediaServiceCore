@@ -333,7 +333,7 @@ internal open class BrowseService2 {
         val result = mBrowseApi.getBrowseResultTV(BrowseApiHelper.getMyPlaylistQuery(options.clientTV))
 
         return RetrofitHelper.get(result)?.let {
-            BrowseMediaGroupTV(it, options)
+            withAllPages(BrowseMediaGroupTV(it, options))
         }
 
         //return RetrofitHelper.get(result)?.let {
@@ -889,7 +889,31 @@ internal open class BrowseService2 {
         }
     }
 
-    private fun continueGroupTV(group: MediaGroup?, continueIfNeeded: Boolean = false): MediaGroup? {
+    /**
+     * ORVITUBE: the account's playlists, whole. The list was read as its first page only wherever nothing scrolls
+     * (the auto-download picker, removing a playlist) or the phone's own playlists are merged in (the Playlists
+     * section). A page that fails keeps what came before it, and its key for the next scroll. YouTube never says
+     * where the list ends: past it, the same page comes again under a new key.
+     */
+    internal fun withAllPages(group: BaseMediaGroup): MediaGroup {
+        val items = (group.mediaItems ?: emptyList()).toMutableList()
+        val seen = items.mapTo(mutableSetOf()) { it?.channelId ?: it?.playlistId }
+        var nextKey = group.nextPageKey
+        var page: MediaGroup = group
+        for (i in 0 until 30) { // a list that never ends must not hold the section forever
+            page = runCatching { continueGroupTV(page) }.getOrNull() ?: break
+            val added = page.mediaItems?.filter { seen.add(it?.channelId ?: it?.playlistId) }
+                ?: emptyList()
+            items.addAll(added)
+            nextKey = if (added.isEmpty()) null else page.nextPageKey
+            if (nextKey == null) break
+        }
+        group.setMediaItems(items)
+        group.setNextPageKey(nextKey)
+        return group
+    }
+
+    protected open fun continueGroupTV(group: MediaGroup?, continueIfNeeded: Boolean = false): MediaGroup? {
         if (group?.nextPageKey == null) {
             return null
         }

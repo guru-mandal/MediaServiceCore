@@ -3,12 +3,14 @@ package com.liskovsoft.youtubeapi.common.helpers
 import com.liskovsoft.googlecommon.common.helpers.DefaultHeaders
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo
 import com.liskovsoft.sharedutils.helpers.Helpers
+import com.liskovsoft.youtubeapi.app.ProfileScope
 import com.liskovsoft.youtubeapi.innertube.utils.CLIENTS
 import com.liskovsoft.youtubeapi.innertube.utils.CLIENT_NAME_IDS
 
-private const val JSON_POST_DATA_BASE = "{\"context\":{\"client\":{\"clientName\":\"%s\",\"clientVersion\":\"%s\"," +
+// ORVITUBE(profiles): Kids asks for Restricted Mode; the profile is set before this class loads.
+private val JSON_POST_DATA_BASE = "{\"context\":{\"client\":{\"clientName\":\"%s\",\"clientVersion\":\"%s\"," +
         "\"clientScreen\":\"%s\",\"userAgent\":\"%s\",%s\"acceptLanguage\":\"%%s\",\"acceptRegion\":\"%%s\"," +
-        "\"utcOffsetMinutes\":\"%%s\",\"visitorData\":\"%%s\"},%%s\"user\":{\"enableSafetyMode\":false,\"lockedSafetyMode\":false}}," +
+        "\"utcOffsetMinutes\":\"%%s\",\"visitorData\":\"%%s\"},%%s\"user\":{\"enableSafetyMode\":${ProfileScope.sRestricted},\"lockedSafetyMode\":false}}," +
         "\"racyCheckOk\":true,\"contentCheckOk\":true,%%s}"
 // Merge Shorts with Subscriptions: TV_APP_QUALITY_LIMITED_ANIMATION
 // Separate Shorts from Subscriptions: TV_APP_QUALITY_FULL_ANIMATION

@@ -596,6 +596,17 @@ public class YouTubeMediaItemService implements MediaItemService {
             return;
         }
 
+        if (com.liskovsoft.youtubeapi.app.ProfileScope.sOwnFeed) {
+            // ORVITUBE(profiles): counted for this profile's visitor, never for the account it shares. An answer
+            // that came with the account carries the account's tracking, so it isn't counted at all.
+            if (!formatInfo.isAuth() && !AccountWrites.blocked("history-position")) {
+                getTrackingService().updateWatchTime(
+                        formatInfo.getVideoId(), positionSec, Helpers.parseFloat(formatInfo.getLengthSeconds()), formatInfo.getEventId(),
+                        formatInfo.getVisitorMonitoringData(), formatInfo.getOfParam());
+            }
+            return;
+        }
+
         // Improve the performance by fetching the history data on the second run
         syncWithAuthFormatIfNeeded(formatInfo);
 
@@ -712,6 +723,14 @@ public class YouTubeMediaItemService implements MediaItemService {
         checkSigned();
 
         getActionsService().subscribe(channelId, params);
+        tellSubscribed(channelId, true);
+    }
+
+    private static void tellSubscribed(String channelId, boolean on) {
+        java.util.function.BiConsumer<String, Boolean> watcher = com.liskovsoft.youtubeapi.channelgroups.PhoneSubs.accountWatcher;
+        if (watcher != null && channelId != null) {
+            watcher.accept(channelId, on);
+        }
     }
 
     @Override
@@ -724,6 +743,7 @@ public class YouTubeMediaItemService implements MediaItemService {
         checkSigned();
 
         getActionsService().unsubscribe(channelId);
+        tellSubscribed(channelId, false);
     }
 
     @Override

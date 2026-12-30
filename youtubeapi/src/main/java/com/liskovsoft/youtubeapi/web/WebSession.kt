@@ -3,6 +3,7 @@ package com.liskovsoft.youtubeapi.web
 import com.liskovsoft.googlecommon.common.helpers.RetrofitOkHttpHelper
 import com.liskovsoft.googlecommon.common.locale.LocaleManager
 import com.liskovsoft.youtubeapi.app.AppService
+import com.liskovsoft.youtubeapi.app.ProfileScope
 import com.liskovsoft.youtubeapi.common.helpers.AppClient
 import com.liskovsoft.youtubeapi.service.YouTubeSignInService
 import okhttp3.Call
@@ -130,7 +131,7 @@ object WebSession {
                     .put("hl", language)
                 if (initialGl != null) client.put("gl", initialGl)
                 if (!visitor.isNullOrEmpty()) client.put("visitorData", visitor)
-                body.put("context", JSONObject().put("client", client))
+                body.put("context", JSONObject().put("client", client).put("user", ProfileScope.restrictedUser()))
 
                 executeSignedRequest(store, endpoint, body, user, web, visitor, callFactory, nowSeconds).use { first ->
                     if (first.code != 400 || initialGl == null) {
@@ -139,7 +140,7 @@ object WebSession {
                     rejectedGl = initialGl
                 }
                 client.remove("gl")
-                body.put("context", JSONObject().put("client", client))
+                body.put("context", JSONObject().put("client", client).put("user", ProfileScope.restrictedUser()))
                 executeSignedRequest(store, endpoint, body, user, web, visitor, callFactory, nowSeconds).use { retry ->
                     return parseResponse(retry)
                 }

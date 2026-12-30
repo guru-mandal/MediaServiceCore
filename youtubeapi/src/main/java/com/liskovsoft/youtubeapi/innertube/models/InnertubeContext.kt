@@ -1,5 +1,6 @@
 package com.liskovsoft.youtubeapi.innertube.models
 
+import com.liskovsoft.youtubeapi.app.ProfileScope
 import com.liskovsoft.youtubeapi.innertube.utils.CLIENTS
 import java.util.Date
 import java.util.TimeZone
@@ -58,7 +59,7 @@ internal class InnertubeContext(
     }
 
     class User(options: SessionArgs) {
-        val enableSafetyMode = options.enableSafetyMode
+        val enableSafetyMode = options.enableSafetyMode || ProfileScope.sRestricted
         val lockedSafetyMode = false
     }
 

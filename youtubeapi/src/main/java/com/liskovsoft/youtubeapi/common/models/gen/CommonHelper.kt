@@ -279,6 +279,14 @@ internal fun LockupItem.getSubTitle() = YouTubeHelper.createInfo(
                 // Only Members only: a "New" badge too made "Author • 19M • 5d ago • New", read as authored by "19M".
                 (it?.badges?.mapNotNull { it?.badgeViewModel?.takeIf { it.badgeStyle == "BADGE_MEMBERS_ONLY" }?.badgeText } ?: emptyList()) }?.flatten()?.toTypedArray() ?: emptyArray<String>()
 )
+/** The channel's name and avatar, as web cards carry them; null for a collab (a stack of avatars). */
+internal fun LockupItem.getAuthorAvatar(): Pair<String, String>? {
+    val model = metadata?.lockupMetadataViewModel ?: return null
+    val url = model.image?.decoratedAvatarViewModel?.avatar?.avatarViewModel?.image?.getOptimalResThumbnailUrl() ?: return null
+    val name = model.metadata?.contentMetadataViewModel?.metadataRows?.firstOrNull()?.metadataParts?.firstOrNull()?.text?.getText()
+        ?: return null
+    return Pair(name, url)
+}
 internal fun LockupItem.getVideoId() = rendererContext?.getVideoId()
 internal fun LockupItem.getPlaylistId() = rendererContext?.getPlaylistId()
 internal fun LockupItem.getThumbnails() = getThumbnailView()?.image

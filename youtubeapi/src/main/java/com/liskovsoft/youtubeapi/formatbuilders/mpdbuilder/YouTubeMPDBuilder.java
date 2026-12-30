@@ -403,6 +403,15 @@ public class YouTubeMPDBuilder implements MPDBuilder {
         attribute("", "schemeIdUri", "urn:mpeg:DASH:role:2011");
         attribute("", "value", "subtitle");
         endTag("", "Role");
+
+        // ORVITUBE(issue #779): auto-generated, or translated from it. Its name ("English*") doesn't tell:
+        // a translation of the video's own subtitles carries the mark too.
+        if ("asr".equals(sub.getType())) {
+            startTag("", "Role");
+            attribute("", "schemeIdUri", "urn:mpeg:DASH:role:2011");
+            attribute("", "value", "supplementary");
+            endTag("", "Role");
+        }
     }
 
     private void writeMediaListEpilogue() {

@@ -78,6 +78,10 @@ public interface MediaItemService {
     Observable<MediaItemMetadata> getMetadataObserve(MediaItem item);
     Observable<MediaItemMetadata> getMetadataObserve(String videoId);
     Observable<MediaItemMetadata> getMetadataObserve(String videoId, String playlistId, int playlistIndex, String playlistParams);
+    /** The metadata for a video's own page, whose related videos matter: they may cost one more request. */
+    default Observable<MediaItemMetadata> getWatchPageObserve(String videoId, String playlistId, int playlistIndex, String playlistParams) {
+        return getMetadataObserve(videoId, playlistId, playlistIndex, playlistParams);
+    }
     //Observable<MediaGroup> continueGroupObserve(MediaGroup mediaGroup);
     Observable<Void> updateHistoryPositionObserve(MediaItem item, float positionSec);
     Observable<Void> updateHistoryPositionObserve(String videoId, float positionSec);

@@ -5,6 +5,7 @@ import com.liskovsoft.youtubeapi.next.v2.gen.DislikesResult
 import com.liskovsoft.youtubeapi.next.v2.gen.UnlocalizedTitleResult
 import com.liskovsoft.youtubeapi.next.v2.gen.WatchNextResult
 import com.liskovsoft.youtubeapi.next.v2.gen.WatchNextResultContinuation
+import com.liskovsoft.youtubeapi.next.v2.gen.WebNextResult
 import retrofit2.Call
 import retrofit2.http.*
 
@@ -25,6 +26,11 @@ internal interface WatchNextApi {
     @Headers("Content-Type: application/json")
     @POST("https://www.youtube.com/youtubei/v1/next")
     fun continueWatchNextResult(@Body watchNextQuery: String, @Header("X-Goog-Visitor-Id") visitorId: String): Call<WatchNextResultContinuation?>
+
+    /** ORVITUBE(#797): the website's related videos; also takes their continuation. */
+    @Headers("Content-Type: application/json")
+    @POST("https://www.youtube.com/youtubei/v1/next")
+    fun getWebNextResult(@Body watchNextQuery: String, @Header("X-Goog-Visitor-Id") visitorId: String?): Call<WebNextResult?>
 
     @GET("https://returnyoutubedislikeapi.com/votes")
     fun getDislikes(@Query("videoId") videoId: String): Call<DislikesResult?>

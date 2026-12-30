@@ -45,6 +45,13 @@ class SearchServiceGatesTest {
     }
 
     @Test
+    fun removedSearchStaysOutWhenTheServerSendsItAgain() {
+        assertEquals(listOf("veritasium", "tech news"), SearchServiceGates.fullHistory(
+                listOf("Cat Videos", "veritasium"), listOf("Veritasium", "tech news"), listOf("cat videos")))
+        assertEquals(listOf("tech news"), SearchServiceGates.fullHistory(null, listOf("tech news"), emptyList()))
+    }
+
+    @Test
     fun onlyThreeHistoryRowsLeadTheServer() {
         val many = listOf("cat 1", "cat 2", "cat 3", "cat 4")
         assertEquals(listOf("cat 1", "cat 2", "cat 3", "cats"),

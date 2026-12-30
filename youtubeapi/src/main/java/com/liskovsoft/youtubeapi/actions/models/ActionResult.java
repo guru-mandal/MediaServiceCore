@@ -19,8 +19,17 @@ public class ActionResult {
      */
     @JsonPath("$.status")
     private String mStatus;
+    /**
+     * playlist/create: the new playlist
+     */
+    @JsonPath("$.playlistId")
+    private String mPlaylistId;
 
     public String getStatus() {
         return mStatus;
+    }
+
+    public String getPlaylistId() {
+        return mPlaylistId;
     }
 }

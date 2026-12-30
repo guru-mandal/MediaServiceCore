@@ -17,6 +17,7 @@ import com.liskovsoft.youtubeapi.next.v2.WatchNextService;
 import com.liskovsoft.youtubeapi.next.v2.WatchNextServiceWrapper;
 import com.liskovsoft.youtubeapi.playlist.impl.YouTubePlaylistInfo;
 import com.liskovsoft.youtubeapi.playlistgroups.PlaylistGroupServiceImpl;
+import com.liskovsoft.youtubeapi.service.YouTubeSignInService;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -35,14 +36,24 @@ public class PlaylistServiceWrapper extends PlaylistService {
     }
 
     @Override
-    public void createPlaylist(String playlistName, String videoId) {
-        try {
-            super.createPlaylist(playlistName, videoId);
-        } catch (IllegalStateException e) {
-            // NOP
+    public String createPlaylist(String playlistName, String videoId) {
+        if (!YouTubeSignInService.instance().isSigned()) { // no account: kept only on this device
+            createCachedPlaylist(playlistName, videoId);
+            return null;
         }
-        
-        createCachedPlaylist(playlistName, videoId);
+
+        // ORVITUBE(#756): a refused create used to pass as done, with a copy only this device had.
+        String playlistId = super.createPlaylist(playlistName, videoId);
+
+        // The copy carries YouTube's id, so later edits reach the real playlist. The remote list read
+        // before it doesn't have that id, and isLocalOnly would take the new playlist for a local one.
+        mCachedPlaylistInfos = null;
+        PlaylistGroupServiceImpl.addPlaylistGroup(
+                PlaylistGroupServiceImpl.createPlaylistGroup(playlistId, playlistName, (String) null));
+        if (videoId != null) {
+            addToCachedPlaylist(playlistId, videoId);
+        }
+        return playlistId;
     }
 
     private static void createCachedPlaylist(String playlistName, @Nullable String videoId) {

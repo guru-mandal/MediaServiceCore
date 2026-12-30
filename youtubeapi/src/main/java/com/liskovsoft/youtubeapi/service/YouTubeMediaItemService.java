@@ -570,6 +570,11 @@ public class YouTubeMediaItemService implements MediaItemService {
     }
 
     @Override
+    public Observable<MediaItemMetadata> getWatchPageObserve(String videoId, String playlistId, int playlistIndex, String playlistParams) {
+        return RxHelper.fromCallable(() -> getWatchNextService().getWatchPage(videoId, playlistId, playlistIndex, playlistParams));
+    }
+
+    @Override
     public void updateHistoryPosition(MediaItem item, float positionSec) {
         checkSigned();
 

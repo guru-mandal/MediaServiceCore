@@ -64,6 +64,8 @@ internal data class MediaItemMetadataImpl(private val watchNextResult: WatchNext
         watchNextResult.getShuffleVideoItem()?.let { ShuffleMediaItem(it) }
     }
     var isSubscribedOverrideItem: Boolean? = null
+    /** ORVITUBE(#797): the website's related videos, shown instead of the TV client's when they arrived. */
+    var webRelated: SuggestionsGroup? = null
     private val isSubscribedItem by lazy {
         videoOwner?.isSubscribed() ?: channelOwner?.isSubscribed() ?: false
     }
@@ -336,7 +338,7 @@ internal data class MediaItemMetadataImpl(private val watchNextResult: WatchNext
     }
 
     override fun getSuggestions(): List<MediaGroup?>? {
-        return suggestionList
+        return webRelated?.let { listOf(it) } ?: suggestionList
     }
 
     override fun getPlaylistInfo(): PlaylistInfo? {

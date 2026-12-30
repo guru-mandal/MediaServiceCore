@@ -8,7 +8,8 @@ import com.liskovsoft.mediaserviceinterfaces.data.FeedbackEndpoint
 import com.liskovsoft.youtubeapi.next.v2.gen.*
 import com.liskovsoft.youtubeapi.notifications.gen.*
 
-internal class WrapperMediaItem(private val itemWrapper: ItemWrapper): BaseMediaItem() {
+/** @param alone ORVITUBE(#797): opens as the video alone, without the playlist or mix its tap carries. */
+internal class WrapperMediaItem(private val itemWrapper: ItemWrapper, alone: Boolean = false): BaseMediaItem() {
     override val typeItem by lazy { itemWrapper.getType() }
     override val videoIdItem by lazy { itemWrapper.getVideoId() }
     override val titleItem by lazy { itemWrapper.getTitle() }
@@ -29,7 +30,7 @@ internal class WrapperMediaItem(private val itemWrapper: ItemWrapper): BaseMedia
     override val cardThumbImageUrl by lazy { itemWrapper.getThumbnails()?.getOptimalResThumbnailUrl() }
     override val backgroundThumbImageUrl by lazy { itemWrapper.getThumbnails()?.getHighResThumbnailUrl() }
     override val previewUrl: String? by lazy { itemWrapper.getMovingThumbnails()?.getOptimalResThumbnailUrl() }
-    override val playlistIdItem by lazy { itemWrapper.getPlaylistId() }
+    override val playlistIdItem by lazy { if (alone) null else itemWrapper.getPlaylistId() }
     override val playlistIndexItem by lazy { itemWrapper.getPlaylistIndex() }
     override val badgeTextItem by lazy { itemWrapper.getBadgeText() }
     override val lengthText by lazy { itemWrapper.getLengthText() }

@@ -801,8 +801,7 @@ internal open class BrowseService2 {
      * so Home stayed the signed-in feed. Web Home only goes with a main account. A brand account
      * (page id) gets the TV feed: the web session speaks as its owner, only the TV one as the brand.
      */
-    private fun useWebHome() = BrowseServiceGates.webHome && YouTubeSignInService.instance().isSigned() &&
-            (YouTubeSignInService.instance().selectedAccount as? com.liskovsoft.googlecommon.service.oauth.YouTubeAccount)?.pageIdToken == null
+    private fun useWebHome() = BrowseServiceGates.webHome && WebSession.isMainAccount()
 
     @Volatile
     private var mHomeChips: List<MediaGroup?>? = null

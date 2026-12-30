@@ -19,6 +19,10 @@ internal data class SuggestionsGroup(val shelf: ShelfRenderer): MediaGroup {
                     get() = if (field == "") null else field ?: nextPageKeyVal
                     set(value) { field = value ?: "" }
 
+    /** ORVITUBE(#797): the website's list, whose continuation only the website's client can read. */
+    var isWeb = false
+        private set
+
     private val titleItem by lazy { shelf.getTitle() }
     private val mediaItemList by lazy { (shelves?.flatMap { it.getItemWrappers() ?: emptyList() } ?: shelf.getItemWrappers())
         ?.mapIndexed { index, it -> it?.let { WrapperMediaItem(it).apply { playlistIndex = index } } } }
@@ -73,6 +77,16 @@ internal data class SuggestionsGroup(val shelf: ShelfRenderer): MediaGroup {
     }
 
     companion object {
+        /** ORVITUBE(#797): one row with the website's related videos, or null when it holds none. */
+        fun from(web: WebNextResult?): SuggestionsGroup? {
+            val videos = web?.getVideos()?.ifEmpty { null } ?: return null
+            return SuggestionsGroup(ShelfRenderer(null, null, null, null, null)).apply {
+                isWeb = true
+                mediaItems = videos.mapIndexed { index, it -> WrapperMediaItem(it, alone = true).apply { playlistIndex = index } }
+                nextPageKey = web.getContinuationToken()
+            }
+        }
+
         fun from(continuation: WatchNextResultContinuation?, baseGroup: MediaGroup?): MediaGroup? {
             if (continuation == null || baseGroup == null) {
                 return null

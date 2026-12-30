@@ -4,6 +4,7 @@ import com.liskovsoft.googlecommon.common.helpers.RetrofitOkHttpHelper
 import com.liskovsoft.googlecommon.common.locale.LocaleManager
 import com.liskovsoft.youtubeapi.app.AppService
 import com.liskovsoft.youtubeapi.common.helpers.AppClient
+import com.liskovsoft.youtubeapi.service.YouTubeSignInService
 import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -71,6 +72,13 @@ object WebSession {
     @JvmStatic
     fun isSignedIn(): Boolean =
         authorization(cookieStore?.get("$ORIGIN/"), System.currentTimeMillis() / 1000, ORIGIN) != null
+
+    /**
+     * The web session outlives the main account and speaks as its owner: not for "no account", and
+     * not for a brand account (page id), which only the TV sign-in speaks for.
+     */
+    internal fun isMainAccount(): Boolean = YouTubeSignInService.instance().isSigned() &&
+            (YouTubeSignInService.instance().selectedAccount as? com.liskovsoft.googlecommon.service.oauth.YouTubeAccount)?.pageIdToken == null
 
     private val ISO_COUNTRY_REGEX = Regex("[A-Z]{2}")
     private val ENDPOINT_REGEX = Regex("[a-z_]+(?:/[a-z_]+)*")

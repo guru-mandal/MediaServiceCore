@@ -322,6 +322,10 @@ internal fun ItemWrapper.getType(): Int {
         return MediaItem.TYPE_VIDEO
     if (getMusicItem() != null)
         return MediaItem.TYPE_MUSIC
+    // ORVITUBE: shows (anime by season) and playlists also come as cards with no playlist type, only the playlist's
+    // page (VL...) behind them. Untyped they passed for channels, and the phone's grids leave channels out.
+    if (getVideoId() == null && getChannelId()?.startsWith("VL") == true)
+        return MediaItem.TYPE_PLAYLIST
     if (getTileItem() != null)
         return when (getTileItem()?.getContentType()) {
             TILE_CONTENT_TYPE_CHANNEL -> MediaItem.TYPE_CHANNEL

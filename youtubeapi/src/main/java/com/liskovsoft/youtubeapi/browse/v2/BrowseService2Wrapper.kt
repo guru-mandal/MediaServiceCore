@@ -4,6 +4,7 @@ import com.liskovsoft.mediaserviceinterfaces.data.ItemGroup
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem
 import com.liskovsoft.youtubeapi.channelgroups.ChannelGroupServiceImpl
+import com.liskovsoft.youtubeapi.common.models.impl.mediagroup.BaseMediaGroup
 import com.liskovsoft.youtubeapi.playlistgroups.PlaylistGroupServiceImpl
 import com.liskovsoft.youtubeapi.rss.RssService
 import com.liskovsoft.youtubeapi.service.data.YouTubeMediaGroup
@@ -124,7 +125,12 @@ internal object BrowseService2Wrapper: BrowseService2() {
                 }
             }
 
-            return YouTubeMediaGroup(myPlaylists?.type ?: MediaGroup.TYPE_USER_PLAYLISTS).apply {
+            // ORVITUBE: the account's own group stays, with its page key: a new group had none and ended the list there
+            if (myPlaylists is BaseMediaGroup) {
+                return myPlaylists.apply { setMediaItems(result) }
+            }
+
+            return YouTubeMediaGroup(MediaGroup.TYPE_USER_PLAYLISTS).apply {
                 mediaItems = result
             }
         }

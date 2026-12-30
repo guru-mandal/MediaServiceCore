@@ -86,15 +86,29 @@ public class PlaylistService {
     }
 
     private void removeUserPlaylist(String playlistId) {
+        if (WebPlaylists.isAvailable()) {
+            WebPlaylists.delete(playlistId);
+            return;
+        }
+
         Call<ActionResult> deleteWrapper =
                 mPlaylistManager.removePlaylist(PlaylistApiHelper.getRemovePlaylistQuery(playlistId));
         RetrofitHelper.getWithErrors(deleteWrapper);
     }
 
-    public void createPlaylist(String playlistName, String videoId) {
+    /** Returns the new playlist's id; throws when YouTube did not make it. */
+    public String createPlaylist(String playlistName, String videoId) {
+        if (WebPlaylists.isAvailable()) {
+            return WebPlaylists.create(playlistName, videoId);
+        }
+
         Call<ActionResult> wrapper =
                 mPlaylistManager.createPlaylist(PlaylistApiHelper.getCreatePlaylistQuery(playlistName, videoId));
 
-        RetrofitHelper.getWithErrors(wrapper); // ignore result
+        ActionResult result = RetrofitHelper.getWithErrors(wrapper);
+        if (result == null || result.getPlaylistId() == null) {
+            throw new IllegalStateException("YouTube did not create the playlist.");
+        }
+        return result.getPlaylistId();
     }
 }

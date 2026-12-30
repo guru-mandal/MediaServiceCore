@@ -656,24 +656,27 @@ internal open class BrowseService2 {
         if (!forChips && BrowseServiceGates.webHomeRefresh) {
             BrowseServiceGates.webHomeRefresh = false
             mSparePage = null
+            mSpareGiven = null
             BrowseServiceGates.webHomeNext?.let { next -> continueHomeWeb(next)?.let { return it } }
         }
         if (!forChips) {
             BrowseServiceGates.webHomeResume?.let { resume ->
                 BrowseServiceGates.webHomeResume = null
-                continueHomeWeb(resume)?.let { mSparePage = null; return it }
+                continueHomeWeb(resume)?.let { mSparePage = null; mSpareGiven = null; return it }
             }
         }
         if (!forChips) {
             val spare = mSparePage
             mSparePage = null
             if (spare != null && System.currentTimeMillis() - mSpareAt < 10_000) {
+                mSpareGiven?.invoke()
+                mSpareGiven = null
                 return spare
             }
         } else if (mHomeChips != null) {
             return null // Home's load, which this waited for, brought them
         }
-        val page = fetchHomeWeb()
+        val page = fetchHomeWeb(forChips)
         if (forChips) {
             mSparePage = page
             mSpareAt = System.currentTimeMillis()
@@ -681,7 +684,7 @@ internal open class BrowseService2 {
         return page
     }
 
-    private fun fetchHomeWeb(): Pair<List<MediaGroup?>?, String?>? {
+    private fun fetchHomeWeb(forChips: Boolean): Pair<List<MediaGroup?>?, String?>? {
         val result = webBrowse(JSONObject().put("browseId", "FEwhat_to_watch"), BrowseResult::class.java) ?: return null
         mInChips = false
         val options = MediaGroupOptions.create(MediaGroup.TYPE_HOME)
@@ -694,8 +697,8 @@ internal open class BrowseService2 {
         mChipQueue = ConcurrentLinkedQueue(mHomeChips?.mapNotNull { it?.nextPageKey } ?: emptyList())
         // #646: a first page with no videos (empty, or only Mixes) goes on to the chips instead of
         // leaving Home empty with its chips showing.
-        return webHomePage(result.getItems(), result.getSections(), result.getContinuationToken())
-            ?: nextChipToken()?.let { continueHomeWeb(it) }
+        return webHomePage(result.getItems(), result.getSections(), result.getContinuationToken(), forChips)
+            ?: if (forChips) null else nextChipToken()?.let { continueHomeWeb(it) }
     }
 
     /**
@@ -774,7 +777,7 @@ internal open class BrowseService2 {
         items?.forEach { item -> item?.lockupViewModel?.getAuthorAvatar()?.let { sink.onAvatar(item.getChannelId(), it.first, it.second) } }
     }
 
-    private fun webHomePage(items: List<ItemWrapper?>?, sections: List<RichSectionRenderer?>?, pageNext: String?): Pair<List<MediaGroup?>?, String?>? {
+    private fun webHomePage(items: List<ItemWrapper?>?, sections: List<RichSectionRenderer?>?, pageNext: String?, forChips: Boolean = false): Pair<List<MediaGroup?>?, String?>? {
         val options = MediaGroupOptions.create(MediaGroup.TYPE_HOME)
         // The web feed fills up with "Mix - ..." radio tiles (RD playlists), far more than the
         // YouTube app's Home shows; they stay one tap away under YouTube's own Mixes chip.
@@ -785,9 +788,14 @@ internal open class BrowseService2 {
         groups.removeAll { it == null || it.isEmpty }
         android.util.Log.d("NetPath", "web-home page items=${items?.size ?: 0} mixes=${(items?.size ?: 0) - (videos?.size ?: 0)} sections=${sections?.size ?: 0} next=${pageNext != null} chips=$mInChips")
         if (groups.isEmpty()) return null
-        videos?.forEach { item -> item?.getVideoId()?.let { mHomeSeen.add(it) } }
         // A refresh or the next open goes on from here (#603). Never from a chip: they stayed in its one topic.
-        BrowseServiceGates.webHomeNext = if (mInChips) FRESH_HOME else pageNext ?: FRESH_HOME
+        val goOnFrom = if (mInChips) FRESH_HOME else pageNext ?: FRESH_HOME
+        val given = {
+            videos?.forEach { item -> item?.getVideoId()?.let { mHomeSeen.add(it) } }
+            BrowseServiceGates.webHomeNext = goOnFrom
+        }
+        // ORVITUBE(#701): a page loaded only for its chips counts once Home shows it.
+        if (forChips) mSpareGiven = given else given()
         val next = if (mInChips) {
             pageNext?.let { mChipQueue.add(it) }
             nextChipToken()
@@ -810,6 +818,7 @@ internal open class BrowseService2 {
     @Volatile
     private var mSparePage: Pair<List<MediaGroup?>?, String?>? = null
     private var mSpareAt = 0L
+    private var mSpareGiven: (() -> Unit)? = null
     @Volatile
     private var mWatchingAccounts = false
 

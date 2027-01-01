@@ -20,9 +20,17 @@ object SearchServiceGates {
     @Volatile
     var historyMatchesQuery: Boolean = false
 
+    /** Set by the app when the user turns on "Don't keep search history". */
+    @JvmStatic
+    @Volatile
+    var historyDisabled: Boolean = false
+
     /** Whether [tag] is one of the user's past searches (the phone draws those with a clock). */
     @JvmStatic
-    fun isHistoryTag(tag: String?): Boolean = tag != null && SearchTagStorage.tags.contains(tag)
+    fun isHistoryTag(tag: String?): Boolean {
+        val clean = tag?.trim() ?: return false
+        return SearchTagStorage.tags.any { it.trim().equals(clean, ignoreCase = true) }
+    }
 
     /** How many matching past searches lead the server's suggestions (YouTube shows a few). */
     private const val HISTORY_ABOVE_SUGGESTIONS = 3
@@ -32,12 +40,31 @@ object SearchServiceGates {
      * suggestions that aren't already listed.
      */
     @JvmStatic
-    fun mergeWithHistory(server: List<String>?, history: List<String>, query: String): List<String> {
-        val matches = matchHistory(history, query)
+    fun mergeWithHistory(server: List<String>?, history: List<String>, query: String): List<String> =
+        mergeWithHistory(server, history, query, emptyList())
+
+    /**
+     * Same as [mergeWithHistory], while also hiding searches the user removed even when YouTube's
+     * suggest endpoint returns them again while typing.
+     */
+    @JvmStatic
+    fun mergeWithHistory(
+        server: List<String>?,
+        history: List<String>,
+        query: String,
+        removed: List<String>
+    ): List<String> {
+        val hidden = removed.mapTo(HashSet()) { it.trim().lowercase() }
+        val visibleHistory = history.filter { it.trim().lowercase() !in hidden }
+        val matches = matchHistory(visibleHistory, query)
         val result = ArrayList(if (server.isNullOrEmpty()) matches else matches.take(HISTORY_ABOVE_SUGGESTIONS))
         server?.forEach { suggestion ->
-            if (result.none { it.equals(suggestion, ignoreCase = true) }) {
-                result.add(suggestion)
+            val trimmed = suggestion.trim()
+            if (trimmed.isNotEmpty()
+                && trimmed.lowercase() !in hidden
+                && result.none { it.trim().equals(trimmed, ignoreCase = true) }
+            ) {
+                result.add(trimmed)
             }
         }
         return result
@@ -49,8 +76,11 @@ object SearchServiceGates {
      */
     @JvmStatic
     fun fullHistory(server: List<String>?, history: List<String>, removed: List<String>): List<String> {
-        val hidden = removed.mapTo(HashSet()) { it.lowercase() }
-        return (server.orEmpty() + history).distinctBy { it.lowercase() }.filter { it.lowercase() !in hidden }
+        val hidden = removed.mapTo(HashSet()) { it.trim().lowercase() }
+        return (server.orEmpty() + history)
+            .mapNotNull { it.trim().takeIf(String::isNotEmpty) }
+            .distinctBy { it.lowercase() }
+            .filter { it.lowercase() !in hidden }
     }
 
     /**
@@ -64,7 +94,7 @@ object SearchServiceGates {
             return history
         }
         return history.filter {
-            val entry = it.lowercase()
+            val entry = it.trim().lowercase()
             entry.startsWith(needle) || entry.contains(" $needle")
         }
     }

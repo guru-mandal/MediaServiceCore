@@ -29,6 +29,7 @@ internal object SearchService2Wrapper: SearchService2() {
 
         // Phone, empty field: YouTube's list without what the user removed, then this phone's older searches
         if (SearchServiceGates.historyMatchesQuery && GlobalPreferences.sInstance != null) {
+            SearchTagStorage.recordServerTags(result)
             return SearchServiceGates.fullHistory(result, SearchTagStorage.tags, SearchTagStorage.removedTags)
         }
 
@@ -58,8 +59,9 @@ internal object SearchService2Wrapper: SearchService2() {
             null
         }
         val history = if (GlobalPreferences.sInstance != null) SearchTagStorage.tags else emptyList()
+        val removed = if (GlobalPreferences.sInstance != null) SearchTagStorage.removedTags else emptyList()
 
-        return SearchServiceGates.mergeWithHistory(server, history, searchText)
+        return SearchServiceGates.mergeWithHistory(server, history, searchText, removed)
     }
 
     private fun getTagsIfNeeded(): List<String>? {

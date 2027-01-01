@@ -47,8 +47,18 @@ class SearchServiceGatesTest {
     @Test
     fun removedSearchStaysOutWhenTheServerSendsItAgain() {
         assertEquals(listOf("veritasium", "tech news"), SearchServiceGates.fullHistory(
-                listOf("Cat Videos", "veritasium"), listOf("Veritasium", "tech news"), listOf("cat videos")))
+                listOf("Cat Videos ", "veritasium"), listOf("Veritasium", "tech news"), listOf(" cat videos")))
         assertEquals(listOf("tech news"), SearchServiceGates.fullHistory(null, listOf("tech news"), emptyList()))
+    }
+
+    @Test
+    fun removedSearchStaysOutWhenTypingToo() {
+        assertEquals(listOf("Linus Tech Tips", "technology"),
+                SearchServiceGates.mergeWithHistory(
+                        listOf("Tech News ", "technology"),
+                        history,
+                        "tech",
+                        listOf(" tech news")))
     }
 
     @Test
